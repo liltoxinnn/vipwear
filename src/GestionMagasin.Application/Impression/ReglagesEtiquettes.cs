@@ -47,7 +47,7 @@ public sealed record ReglagesEtiquettes
     /// l'ancienne taille proposée d'office ; le magasin utilise des
     /// étiquettes de 40 × 20.
     /// </summary>
-    public const int VersionActuelle = 5;
+    public const int VersionActuelle = 6;
 
     /// <summary>Version du fichier relu ; zéro pour un fichier d'avant la numérotation.</summary>
     public int Version { get; init; }
@@ -136,14 +136,17 @@ public sealed record ReglagesEtiquettes
     public double DecalageHorizontalEffectifMm => DecalageHorizontalMm ?? 0;
 
     /// <summary>
-    /// Espace entre deux étiquettes des rouleaux de 40 × 20 du magasin : 3 mm,
-    /// soit un pas de 23 mm. Compté 2 mm, chaque étiquette tombait un peu plus
-    /// haut que la précédente.
+    /// Espace entre deux étiquettes, tel que l'imprimante le parcourt. Les
+    /// rouleaux de 40 × 20 du magasin annoncent 3 mm ; mais sur la R58P, réglé
+    /// à 3 mm, chaque cadre de réglage remontait de 0,3 à 0,5 mm par rapport
+    /// au précédent, sur deux séries photographiées : l'imprimante avance
+    /// l'étiquette d'environ 23,4 mm, pas 23. Compter 3,4 mm fait retomber
+    /// chaque étiquette — et chaque série — au même endroit.
     /// </summary>
-    public const double EspaceParDefaut = 3.0;
+    public const double EspaceParDefaut = 3.4;
 
-    /// <summary>Ancien espace d'office, retenu tel quel par les versions précédentes.</summary>
-    private const double AncienEspace = 2.0;
+    /// <summary>Espaces d'office des versions précédentes, retenus sans avoir été choisis.</summary>
+    private static readonly double[] AnciensEspaces = [2.0, 3.0];
 
 
 
@@ -203,9 +206,10 @@ public sealed record ReglagesEtiquettes
                 lus = lus with { HauteurMm = HauteurParDefaut };
             }
 
-            // 2 mm était l'espace d'office des versions précédentes, retenu sans
-            // avoir été choisi : les rouleaux du magasin ont 3 mm.
-            if (lus.Version < 5 && Math.Abs(lus.EspaceMm - AncienEspace) < 0.05)
+            // 2 mm, puis 3 mm, étaient les espaces d'office des versions
+            // précédentes, retenus sans avoir été choisis : l'imprimante du
+            // magasin parcourt 3,4 mm.
+            if (lus.Version < 6 && AnciensEspaces.Any(ancien => Math.Abs(lus.EspaceMm - ancien) < 0.05))
             {
                 lus = lus with { EspaceMm = EspaceParDefaut };
             }

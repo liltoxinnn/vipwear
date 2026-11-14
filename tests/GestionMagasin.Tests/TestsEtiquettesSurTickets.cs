@@ -79,23 +79,27 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
-    public void Les_rouleaux_du_magasin_ont_3_mm_d_espace_soit_un_pas_de_23_mm()
+    public void L_imprimante_du_magasin_parcourt_23_4_mm_d_une_etiquette_a_l_autre()
     {
-        Assert.Equal(3, new ReglagesEtiquettes().EspaceMm);
+        // Rouleaux annoncés à 3 mm d'espace ; la R58P avance d'environ 23,4 mm
+        // par étiquette : à 23 mm, chaque cadre remontait de 0,4 mm.
+        Assert.Equal(3.4, new ReglagesEtiquettes().EspaceMm);
+        Assert.Equal(187, BandeEtiquettes.Pas(new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }));
         Assert.Equal(PasMagasin, BandeEtiquettes.Pas(R58P));
-        Assert.Equal(180, BandeEtiquettes.Pas(R58P with { EspaceMm = 2.5 }));
     }
 
-    [Fact]
-    public void L_ancien_espace_de_2_mm_retenu_devient_3_mm()
+    [Theory]
+    [InlineData(4, 2)]
+    [InlineData(5, 3)]
+    public void Les_anciens_espaces_d_office_retenus_deviennent_3_4_mm(int version, double espace)
     {
         var anciens = ReglagesEtiquettes.DepuisJson(
-            """{ "Version": 4, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": 2 }""");
+            $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": {{espace}} }""");
 
-        Assert.Equal(3, anciens.EspaceMm);
+        Assert.Equal(3.4, anciens.EspaceMm);
 
-        // Réglé depuis, même à 2 mm, il est gardé.
-        Assert.Equal(2, ReglagesEtiquettes.DepuisJson((R58P with { EspaceMm = 2 }).VersJson()).EspaceMm);
+        // Réglé depuis, même à 3 mm, il est gardé.
+        Assert.Equal(3, ReglagesEtiquettes.DepuisJson((R58P with { EspaceMm = 3 }).VersJson()).EspaceMm);
     }
 
     // ------------------------------------------------------------------

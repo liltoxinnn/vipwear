@@ -291,9 +291,12 @@ elle est retenue :
 - **Gauche / droite** (◀ ▶) : l'étiquette part au milieu de la tête. Le
   rouleau de 40 mm n'a pas de place fixe dans une imprimante de 58 mm :
   calez-le toujours de la même façon (au milieu), sinon refaites ce réglage.
-- **Espace entre deux étiquettes** : 3 mm d'office, celui des rouleaux de
-  40 × 20 du magasin. Si le texte remonte ou descend un peu plus à chaque
-  étiquette, c'est que l'espace du rouleau est différent : corrigez-le.
+- **Espace entre deux étiquettes** : 3,4 mm d'office. Les rouleaux de
+  40 × 20 du magasin annoncent 3 mm, mais la POS-58 R58P avance d'environ
+  23,4 mm d'une étiquette à l'autre : réglée à 3 mm, chaque étiquette
+  tombait un peu plus haut que la précédente, et chaque série un peu plus
+  haut que la série d'avant. Si le cadre de réglage remonte encore d'une
+  étiquette à l'autre, appuyez sur **+** ; s'il descend, sur **−**.
 - **Imprimer le réglage (5 étiquettes)** imprime un cadre qui doit suivre les
   bords de chaque étiquette, pour vérifier.
 
