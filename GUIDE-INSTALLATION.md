@@ -288,8 +288,9 @@ elle est retenue :
   l'impression qui suit un changement, le papier avance une fois pour se
   recaler (une étiquette peut rester vierge) ; ensuite, toutes les
   étiquettes sortent pareilles, au même endroit.
-- **Gauche / droite** (◀ ▶) : décalé d'office de 5 mm vers la gauche sur une
-  imprimante de 58 mm, où le rouleau de 40 mm se cale contre la paroi.
+- **Gauche / droite** (◀ ▶) : l'étiquette part au milieu de la tête. Le
+  rouleau de 40 mm n'a pas de place fixe dans une imprimante de 58 mm :
+  calez-le toujours de la même façon (au milieu), sinon refaites ce réglage.
 - **Espace entre deux étiquettes** : 3 mm d'office, celui des rouleaux de
   40 × 20 du magasin. Si le texte remonte ou descend un peu plus à chaque
   étiquette, c'est que l'espace du rouleau est différent : corrigez-le.

@@ -392,7 +392,7 @@ public static class CompositionEtiquette
 
         var decalages = string.Create(
             System.Globalization.CultureInfo.GetCultureInfo("fr-FR"),
-            $"Gauche / droite : {reglages.DecalageHorizontalEffectifMm:0.#} mm");
+            $"Côté {reglages.DecalageHorizontalEffectifMm:+0.#;-0.#;0} mm   Texte {reglages.DecalageContenuEffectifMm:+0.#;-0.#;0} mm");
 
         TexteEtiquette[] textes =
         [

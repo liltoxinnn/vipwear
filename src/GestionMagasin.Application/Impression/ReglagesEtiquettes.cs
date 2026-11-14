@@ -92,14 +92,6 @@ public sealed record ReglagesEtiquettes
     public double? DecalageHorizontalMm { get; init; }
 
     /// <summary>
-    /// Décalage d'office sur une imprimante de tickets de 58 mm. Le rouleau
-    /// de 40 mm, plus étroit que le logement, s'y cale contre la paroi de
-    /// gauche : imprimée au milieu de la tête, l'étiquette sortait 5 à 6 mm
-    /// trop à droite, le code-barres au ras du bord.
-    /// </summary>
-    public const double DecalageHorizontalTickets58 = -5.0;
-
-    /// <summary>
     /// Imprimante de tickets : le texte de chaque étiquette remonte (positif)
     /// ou descend (négatif) d'autant de millimètres. Rien tant qu'il n'a pas
     /// été réglé : voir <see cref="DecalageContenuEffectifMm"/>.
@@ -133,10 +125,15 @@ public sealed record ReglagesEtiquettes
     public double DecalageContenuEffectifMm =>
         DecalageContenuMm ?? (SurImprimanteDeTickets ? DecalageContenuTickets : 0);
 
-    /// <summary>Décalage appliqué : celui réglé, sinon celui d'office pour cette sorte d'imprimante.</summary>
+    /// <summary>
+    /// Décalage appliqué : celui réglé, sinon aucun — l'étiquette au milieu de
+    /// la tête. Le rouleau de 40 mm, plus étroit que le logement d'une
+    /// imprimante de 58 mm, n'y a pas de place fixe : un décalage d'office de
+    /// 5 mm, mesuré un jour, faisait sortir l'étiquette 4 mm trop à gauche le
+    /// lendemain, le rouleau recentré.
+    /// </summary>
     [JsonIgnore]
-    public double DecalageHorizontalEffectifMm =>
-        DecalageHorizontalMm ?? (TypeEffectif == TypeImprimanteEtiquettes.Tickets58 ? DecalageHorizontalTickets58 : 0);
+    public double DecalageHorizontalEffectifMm => DecalageHorizontalMm ?? 0;
 
     /// <summary>
     /// Espace entre deux étiquettes des rouleaux de 40 × 20 du magasin : 3 mm,
@@ -213,13 +210,6 @@ public sealed record ReglagesEtiquettes
                 lus = lus with { EspaceMm = EspaceParDefaut };
             }
 
-            // Un décalage latéral de zéro n'était que la valeur d'office des
-            // versions précédentes : il cède la place au décalage d'office de
-            // l'imprimante.
-            if (lus.Version < 4 && lus.DecalageHorizontalMm == 0)
-            {
-                lus = lus with { DecalageHorizontalMm = null };
-            }
 
             return lus.Normaliser();
         }

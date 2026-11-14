@@ -230,28 +230,22 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
-    public void Sur_une_imprimante_de_58_l_etiquette_part_5_mm_a_gauche_d_office()
+    public void D_office_l_etiquette_est_au_milieu_de_la_tete()
     {
-        // Le rouleau de 40 mm se cale contre la paroi de gauche du logement :
-        // au milieu de la tête, l'étiquette sortait 5 à 6 mm trop à droite.
-        var reglages = new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" };
+        // Le rouleau de 40 mm n'a pas de place fixe dans le logement de 58 mm :
+        // aucun décalage d'office, ◀ ▶ le règlent.
+        var reglages = new ReglagesEtiquettes { NomImprimante = "POS-58 R58P", DecalageContenuAppliqueMm = 3 };
 
         Assert.Null(reglages.DecalageHorizontalMm);
-        Assert.Equal(-5, reglages.DecalageHorizontalEffectifMm);
+        Assert.Equal(0, reglages.DecalageHorizontalEffectifMm);
 
         var (gris, largeur, _) = BandeEtiquettes.Assembler([Noire(1)], reglages);
-        var haut = BandeEtiquettes.AvanceDeRecalage(reglages);
-        var gauche = (384 - 320) / 2 - 40;
+        var gauche = (384 - 320) / 2;
 
-        // Les 8 premières colonnes de l'étiquette — sa marge — tombent hors de
-        // la tête ; le reste commence au tout premier point.
-        Assert.Equal(-8, gauche);
-        Assert.Equal(0, gris[haut * largeur + 0]);
-        Assert.Equal(0, gris[haut * largeur + 320 + gauche - 1]);
-        Assert.Equal(255, gris[haut * largeur + 320 + gauche]);
-
-        // Une imprimante d'étiquettes, elle, n'a aucun décalage d'office.
-        Assert.Equal(0, new ReglagesEtiquettes { NomImprimante = "Xprinter XP-365B" }.DecalageHorizontalEffectifMm);
+        Assert.Equal(255, gris[0 * largeur + gauche - 1]);
+        Assert.Equal(0, gris[0 * largeur + gauche]);
+        Assert.Equal(0, gris[0 * largeur + gauche + 319]);
+        Assert.Equal(255, gris[0 * largeur + gauche + 320]);
     }
 
     [Fact]
@@ -331,16 +325,14 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
-    public void Un_decalage_lateral_reste_a_zero_des_versions_precedentes_prend_celui_d_office()
+    public void L_etiquette_de_reglage_affiche_le_cote_et_la_hauteur_du_texte()
     {
-        var anciens = ReglagesEtiquettes.DepuisJson(
-            """{ "Version": 3, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "DecalageHorizontalMm": 0, "DecalageVerticalMm": 6 }""");
+        // Sur une photo des étiquettes de réglage, on lit d'un coup les deux
+        // réglages en cours.
+        var reglage = CompositionEtiquette.Reglage(
+            R58P with { DecalageHorizontalMm = -4, DecalageContenuMm = 3 }, 1, BandeEtiquettes.Resolution);
 
-        Assert.Equal(-5, anciens.DecalageHorizontalEffectifMm);
-
-        // Réglé depuis, même à zéro, il est gardé.
-        var regle = new ReglagesEtiquettes { NomImprimante = "POS-58 R58P", DecalageHorizontalMm = 0 };
-        Assert.Equal(0, ReglagesEtiquettes.DepuisJson(regle.VersJson()).DecalageHorizontalEffectifMm);
+        Assert.Contains(reglage.Textes, t => t.Texte == "Côté -4 mm   Texte +3 mm");
     }
 
     [Fact]
