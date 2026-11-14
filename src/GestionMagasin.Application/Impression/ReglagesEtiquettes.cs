@@ -99,6 +99,28 @@ public sealed record ReglagesEtiquettes
     /// </summary>
     public const double DecalageHorizontalTickets58 = -5.0;
 
+    /// <summary>
+    /// Imprimante de tickets : le contenu de chaque étiquette remonte
+    /// (positif) ou descend (négatif) d'autant de millimètres. Rien tant
+    /// qu'il n'a pas été réglé : voir <see cref="DecalageContenuEffectifMm"/>.
+    /// </summary>
+    public double? DecalageContenuMm { get; init; }
+
+    /// <summary>
+    /// Contenu remonté d'office sur une imprimante de tickets : sur la R58P du
+    /// magasin, l'impression tombait 3 mm trop bas, et les chiffres du code
+    /// sortaient de l'étiquette.
+    /// </summary>
+    public const double DecalageContenuTickets = 3.0;
+
+    /// <summary>Plus grand déplacement du contenu, vers le haut ou vers le bas.</summary>
+    public const double DecalageContenuMaximal = 10.0;
+
+    /// <summary>Déplacement du contenu appliqué : celui réglé, sinon celui d'office.</summary>
+    [JsonIgnore]
+    public double DecalageContenuEffectifMm =>
+        DecalageContenuMm ?? (SurImprimanteDeTickets ? DecalageContenuTickets : 0);
+
     /// <summary>Décalage appliqué : celui réglé, sinon celui d'office pour cette sorte d'imprimante.</summary>
     [JsonIgnore]
     public double DecalageHorizontalEffectifMm =>
@@ -209,6 +231,9 @@ public sealed record ReglagesEtiquettes
         Type = Type is { } type && Enum.IsDefined(type) ? type : null,
         EspaceMm = Borner(EspaceMm, 0, 10, EspaceParDefaut),
         DecalageHorizontalMm = DecalageHorizontalMm is { } horizontal ? Borner(horizontal, -20, 20, 0) : null,
+        DecalageContenuMm = DecalageContenuMm is { } contenu
+            ? Borner(contenu, -DecalageContenuMaximal, DecalageContenuMaximal, 0)
+            : null,
         DecalageVerticalMm = Borner(DecalageVerticalMm, 0, 40, DecalageVerticalParDefaut)
     };
 

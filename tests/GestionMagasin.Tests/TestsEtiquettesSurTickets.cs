@@ -24,7 +24,8 @@ public class TestsEtiquettesSurTickets
         HauteurMm = 20,
         EspaceMm = 2,
         DecalageHorizontalMm = 0,
-        DecalageVerticalMm = 11
+        DecalageVerticalMm = 11,
+        DecalageContenuMm = 0
     };
 
     /// <summary>Étiquette toute noire, pour repérer exactement où elle tombe.</summary>
@@ -261,30 +262,90 @@ public class TestsEtiquettesSurTickets
         Assert.Equal(0, ReglagesEtiquettes.DepuisJson(regle.VersJson()).DecalageHorizontalEffectifMm);
     }
 
-    [Theory]
-    [InlineData(3, true, 176 - 24)]
-    [InlineData(3, false, 24)]
-    [InlineData(0, true, 0)]
-    [InlineData(22, true, 0)]
-    [InlineData(25, false, 24)]
-    public void Recaler_le_papier_avance_une_seule_fois_juste_ce_qu_il_faut(double mm, bool remonter, int attendu)
+    [Fact]
+    public void Sur_une_imprimante_de_tickets_le_texte_monte_de_3_mm_d_office()
     {
-        // Remonter de 3 mm : reculer est impossible, on avance d'un pas
-        // moins 3 mm et l'étiquette suivante arrive à la bonne place.
-        Assert.Equal(attendu, BandeEtiquettes.RangeesDeRecalage(R58P, mm, remonter));
+        Assert.Equal(3, new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }.DecalageContenuEffectifMm);
+        Assert.Equal(0, new ReglagesEtiquettes { NomImprimante = "Xprinter XP-365B" }.DecalageContenuEffectifMm);
     }
 
     [Fact]
-    public void Le_recalage_n_envoie_que_des_rangees_blanches()
+    public void Monter_le_texte_fait_partir_chaque_etiquette_d_autant_plus_tot()
     {
-        var travail = EscPos.AvancePapier(384, 152);
+        var reglages = R58P with { DecalageVerticalMm = 0, DecalageContenuMm = 3 };
 
-        Assert.Equal([0x1B, 0x40], travail[..2]);
+        var (gris, largeur, hauteur) = BandeEtiquettes.Assembler([Noire(3)], reglages);
+        var gauche = (384 - 320) / 2;
 
-        // Deux bandes (128 + 24 rangées), et pas un seul point noir.
-        Assert.Equal(2 + 2 * 8 + 48 * 152, travail.Length);
-        Assert.Equal(EscPos.EnteteImage(48, 128), travail[2..10]);
-        Assert.All(travail[10..(10 + 48 * 128)], octet => Assert.Equal(0, octet));
+        // 3 mm = 24 rangées : les étiquettes 1 et 2 commencent 24 rangées
+        // avant leur pas, sur l'espace et la fin de la précédente.
+        for (var i = 1; i < 3; i++)
+        {
+            var haut = i * 176 - 24;
+
+            Assert.Equal(255, gris[(haut - 1) * largeur + gauche]);
+            Assert.Equal(0, gris[haut * largeur + gauche]);
+            Assert.Equal(255, gris[(haut + 160) * largeur + gauche]);
+        }
+
+        // Le travail avance toujours d'un nombre entier de pas.
+        Assert.Equal(4 * 176, hauteur);
+    }
+
+    [Fact]
+    public void La_premiere_etiquette_resserree_garde_son_code_entier()
+    {
+        var reglages = R58P with { DecalageVerticalMm = 0, DecalageContenuMm = 3 };
+        var code = CodesBarres.ComposerCodeMagasin(1227);
+        var article = new ArticleEtiquette("bas survette g taille", "", 2_900m, code);
+
+        // Le haut de la première étiquette est déjà passé : son contenu est
+        // composé pour les 17 mm qui restent, et tient en entier.
+        var resserree = CompositionEtiquette.Composer(
+            article, "VIP MEN’S STORE", "DA", reglages, BandeEtiquettes.Resolution, hauteurRetireeMm: 3);
+
+        Assert.Equal(160 - 24, resserree.Hauteur);
+        Assert.All(resserree.Barres, b => Assert.InRange(b.Y + b.Hauteur, 0, resserree.Hauteur));
+        Assert.All(resserree.Textes, t => Assert.InRange(t.Haut + (int)Math.Ceiling(t.Corps * 1.2), 0, resserree.Hauteur));
+        Assert.Contains(resserree.Textes, t => t.Texte == "2 900 DA");
+        Assert.Contains(resserree.Textes, t => t.Texte == "000000");
+
+        // Dans la bande, elle part au tout début du papier, sans rien perdre.
+        var premiere = new ImageEtiquette(
+            Enumerable.Repeat((byte)0, 320 * resserree.Hauteur).ToArray(), 320, resserree.Hauteur, 1);
+
+        var (gris, largeur, _) = BandeEtiquettes.Assembler([Noire(2)], reglages, premiere);
+        var gauche = (384 - 320) / 2;
+
+        Assert.Equal(0, gris[0 * largeur + gauche]);
+        Assert.Equal(0, gris[(resserree.Hauteur - 1) * largeur + gauche]);
+        Assert.Equal(255, gris[resserree.Hauteur * largeur + gauche]);
+
+        // La suivante reprend sa place normale, 24 rangées avant son pas.
+        Assert.Equal(0, gris[(176 - 24) * largeur + gauche]);
+        Assert.Equal(255, gris[(176 - 25) * largeur + gauche]);
+    }
+
+    [Fact]
+    public void Descendre_le_texte_laisse_un_peu_de_blanc_avant_la_premiere()
+    {
+        var reglages = R58P with { DecalageVerticalMm = 0, DecalageContenuMm = -2 };
+
+        var (gris, largeur, _) = BandeEtiquettes.Assembler([Noire(1)], reglages);
+        var gauche = (384 - 320) / 2;
+
+        Assert.Equal(255, gris[15 * largeur + gauche]);
+        Assert.Equal(0, gris[16 * largeur + gauche]);
+    }
+
+    [Fact]
+    public void Le_deplacement_du_texte_est_retenu_et_borne()
+    {
+        var regle = R58P with { DecalageContenuMm = 4 };
+        var excessif = R58P with { DecalageContenuMm = 25 };
+
+        Assert.Equal(4, ReglagesEtiquettes.DepuisJson(regle.VersJson()).DecalageContenuEffectifMm);
+        Assert.Equal(10, excessif.Normaliser().DecalageContenuMm);
     }
 
     [Fact]

@@ -234,11 +234,8 @@
                                         MinWidth="0" Padding="0" FontWeight="Bold" />
                             </Grid>
 
-                            <TextBlock Text="Recaler le papier (une seule fois)" Style="{StaticResource TexteEtiquette}"
-                                       Margin="0,10,0,2" />
-                            <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap" Margin="0,0,0,6"
-                                       Text="L'impression tombe trop bas ou trop haut ? Indiquez de combien, puis appuyez une fois. Le papier avance juste ce qu'il faut ; les séries suivantes tombent juste, sans blanc." />
-
+                            <!-- Le réglage demandé par le magasin : remonter le texte, pour que le
+                                 code-barres et ses chiffres tiennent sur l'étiquette. -->
                             <Grid Margin="0,0,0,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -247,33 +244,18 @@
                                     <ColumnDefinition Width="38" />
                                 </Grid.ColumnDefinitions>
 
-                                <TextBlock Grid.Column="0" Text="De combien" Style="{StaticResource TexteSecondaire}"
-                                           VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Content="−" Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding RecalageMoinsCommand}" ToolTip="Un millimètre de moins"
+                                <TextBlock Grid.Column="0" Text="Monter / descendre le texte" Style="{StaticResource TexteSecondaire}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Content="▼" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding DescendreContenuCommand}"
+                                        ToolTip="Descendre le texte d'un millimètre sur l'étiquette"
                                         MinWidth="0" Padding="0" FontWeight="Bold" />
-                                <TextBlock Grid.Column="2" Text="{Binding LibelleRecalage}" FontWeight="SemiBold"
+                                <TextBlock Grid.Column="2" Text="{Binding LibelleDecalageContenu}" FontWeight="SemiBold"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                <Button Grid.Column="3" Content="+" Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding RecalagePlusCommand}" ToolTip="Un millimètre de plus"
+                                <Button Grid.Column="3" Content="▲" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding MonterContenuCommand}"
+                                        ToolTip="Monter le texte d'un millimètre sur l'étiquette"
                                         MinWidth="0" Padding="0" FontWeight="Bold" />
-                            </Grid>
-
-                            <Grid Margin="0,0,0,10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="8" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-
-                                <Button Grid.Column="0" Content="▲ Trop bas"
-                                        Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding RemonterPapierCommand}"
-                                        ToolTip="L'impression tombe trop bas : la remonter d'autant" />
-                                <Button Grid.Column="2" Content="▼ Trop haut"
-                                        Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding DescendrePapierCommand}"
-                                        ToolTip="L'impression tombe trop haut : la descendre d'autant" />
                             </Grid>
 
                             <Button Content="Imprimer le réglage (5 étiquettes)"
@@ -283,7 +265,7 @@
                                     Margin="0,4,0,6" />
 
                             <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap"
-                                       Text="Le cadre doit suivre les bords de chaque étiquette. Trop à droite de 2 mm : appuyez 2 fois sur ◀ ; trop bas de 3 mm : 3 mm puis « ▲ Trop bas ». Il glisse un peu plus à chaque étiquette : corrigez l'espace." />
+                                       Text="Le code-barres ou ses chiffres sortent en bas de l'étiquette ? Montez le texte : ▲, un millimètre par appui. Trop à droite : ◀. Le texte glisse un peu plus à chaque étiquette : corrigez l'espace." />
                         </StackPanel>
 
 

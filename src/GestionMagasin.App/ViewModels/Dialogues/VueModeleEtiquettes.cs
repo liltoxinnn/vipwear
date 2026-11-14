@@ -122,14 +122,19 @@ public partial class VueModeleEtiquettes : VueModeleBase
     private double _decalageHorizontalMm;
 
     /// <summary>
-    /// De combien l'impression tombe trop haut ou trop bas, pour recaler le
-    /// papier une fois. Proposé à 3 mm, l'écart le plus courant.
+    /// Déplacement du contenu de chaque étiquette : vers le haut (positif) ou
+    /// vers le bas (négatif), en millimètres.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LibelleRecalage))]
-    private double _recalageMm = 3;
+    [NotifyPropertyChangedFor(nameof(LibelleDecalageContenu))]
+    private double _decalageContenuMm;
 
-    public string LibelleRecalage => Millimetres(RecalageMm);
+    public string LibelleDecalageContenu => DecalageContenuMm switch
+    {
+        > 0 => "▲ " + Millimetres(DecalageContenuMm),
+        < 0 => "▼ " + Millimetres(-DecalageContenuMm),
+        _ => Millimetres(0)
+    };
 
     public string LibelleEspace => Millimetres(EspaceMm);
 
@@ -197,9 +202,9 @@ public partial class VueModeleEtiquettes : VueModeleBase
             ? "Choisissez l'imprimante d'étiquettes. Le choix est retenu pour ce poste."
             : SurImprimanteDeTickets
                 ? "Les étiquettes partent directement, au pas exact du rouleau, sans blanc avant la première. " +
-                  "Une imprimante de tickets ne voit pas les étiquettes : si l'impression tombe trop haut ou " +
-                  "trop bas, recalez le papier une fois ci-dessous. Ensuite, chaque série retombe juste — tant " +
-                  "qu'on n'appuie pas sur le bouton d'avance du papier."
+                  "Une imprimante de tickets ne voit pas les étiquettes : si le texte tombe trop haut ou trop " +
+                  "bas, montez-le ou descendez-le ci-dessous ; le réglage est retenu. Évitez le bouton d'avance " +
+                  "du papier entre deux séries."
                 : "Réglez la même taille d'étiquette dans les préférences de l'imprimante, dans Windows.";
 
     /// <summary>Ce qui a été imprimé, une fois la fenêtre fermée.</summary>
@@ -232,6 +237,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
         AfficherDetail = reglages.AfficherDetail;
         EspaceMm = reglages.EspaceMm;
         DecalageHorizontalMm = reglages.DecalageHorizontalEffectifMm;
+        DecalageContenuMm = reglages.DecalageContenuEffectifMm;
 
         RemplirImprimantes(reglages.NomImprimante);
         ImprimanteChoisie = reglages.NomImprimante;
@@ -313,9 +319,10 @@ public partial class VueModeleEtiquettes : VueModeleBase
         Type = TypeChoisi,
         EspaceMm = EspaceMm,
         DecalageHorizontalMm = DecalageHorizontalMm,
+        DecalageContenuMm = DecalageContenuMm,
 
-        // La hauteur ne se règle plus par un blanc avant chaque série : le
-        // papier est recalé une fois (RecalerAsync).
+        // Pas de blanc avant la première étiquette : la hauteur se règle en
+        // déplaçant le contenu de chaque étiquette.
         DecalageVerticalMm = 0
     }.Normaliser();
 
@@ -345,7 +352,10 @@ public partial class VueModeleEtiquettes : VueModeleBase
         if (!_chargement && value is not null)
         {
             TypeChoisi = ReglagesEtiquettes.Deviner(value);
-            DecalageHorizontalMm = new ReglagesEtiquettes { NomImprimante = value }.DecalageHorizontalEffectifMm;
+
+            var parDefaut = new ReglagesEtiquettes { NomImprimante = value };
+            DecalageHorizontalMm = parDefaut.DecalageHorizontalEffectifMm;
+            DecalageContenuMm = parDefaut.DecalageContenuEffectifMm;
         }
 
         _ = VerifierFormatAsync();
@@ -448,44 +458,19 @@ public partial class VueModeleEtiquettes : VueModeleBase
     [RelayCommand]
     private void DecalerADroite() => DecalageHorizontalMm = Borne(DecalageHorizontalMm + PasDecalage, -20, 20);
 
+    /// <summary>Le contenu de chaque étiquette remonte d'un millimètre.</summary>
     [RelayCommand]
-    private void RecalageMoins() => RecalageMm = Borne(RecalageMm - PasDecalage, 0, 20);
+    private void MonterContenu() =>
+        DecalageContenuMm = Borne(
+            DecalageContenuMm + PasDecalage, -ReglagesEtiquettes.DecalageContenuMaximal,
+            ReglagesEtiquettes.DecalageContenuMaximal);
 
+    /// <summary>Le contenu de chaque étiquette descend d'un millimètre.</summary>
     [RelayCommand]
-    private void RecalagePlus() => RecalageMm = Borne(RecalageMm + PasDecalage, 0, 20);
-
-    /// <summary>L'impression tombe trop bas : le papier avance une fois, juste ce qu'il faut pour la remonter.</summary>
-    [RelayCommand]
-    private Task RemonterPapierAsync() => RecalerAsync(remonter: true);
-
-    /// <summary>L'impression tombe trop haut : le papier avance une fois d'autant.</summary>
-    [RelayCommand]
-    private Task DescendrePapierAsync() => RecalerAsync(remonter: false);
-
-    private async Task RecalerAsync(bool remonter)
-    {
-        if (ImprimanteChoisie is null)
-        {
-            Dialogue.Avertir("Choisissez d'abord l'imprimante dans la liste.", "Aucune imprimante");
-            return;
-        }
-
-        EstOccupe = true;
-
-        try
-        {
-            await _impression.RecalerAsync(ReglagesSaisis(), RecalageMm, remonter).ConfigureAwait(true);
-        }
-        catch (ImpressionEtiquettesException erreur)
-        {
-            Journal.LogWarning(erreur, "Recalage des étiquettes impossible.");
-            Dialogue.Avertir(erreur.Message, "Papier non recalé");
-        }
-        finally
-        {
-            EstOccupe = false;
-        }
-    }
+    private void DescendreContenu() =>
+        DecalageContenuMm = Borne(
+            DecalageContenuMm - PasDecalage, -ReglagesEtiquettes.DecalageContenuMaximal,
+            ReglagesEtiquettes.DecalageContenuMaximal);
 
     [RelayCommand]
     private void EspaceMoins() => EspaceMm = Borne(EspaceMm - PasEspace, 0, 10);

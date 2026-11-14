@@ -42,10 +42,18 @@ public static class BandeEtiquettes
     }
 
     /// <summary>Assemble la série en une seule image, de la largeur de la tête.</summary>
+    /// <param name="etiquettes">Étiquettes de la série, dans l'ordre.</param>
+    /// <param name="reglages">Dimensions, espace et décalages.</param>
+    /// <param name="premiere">
+    /// Première étiquette resserrée, pour quand le contenu remonté la ferait
+    /// commencer avant le début du papier : composée pour la hauteur qui
+    /// reste, elle garde son code et ses chiffres entiers.
+    /// </param>
     /// <returns>L'image en niveaux de gris, sa largeur et sa hauteur en points.</returns>
     public static (byte[] Gris, int Largeur, int Hauteur) Assembler(
         IReadOnlyList<ImageEtiquette> etiquettes,
-        ReglagesEtiquettes reglages)
+        ReglagesEtiquettes reglages,
+        ImageEtiquette? premiere = null)
     {
         ArgumentNullException.ThrowIfNull(etiquettes);
         ArgumentNullException.ThrowIfNull(reglages);
@@ -66,7 +74,12 @@ public static class BandeEtiquettes
         Array.Fill(gris, (byte)255);
 
         var decalage = Points(reglages.DecalageHorizontalEffectifMm);
-        var haut = avant;
+
+        // Contenu remonté : chaque étiquette part d'autant plus tôt. Celles
+        // qui suivent la première prennent ce temps sur l'espace et la fin de
+        // la précédente, déjà sortie : elles tombent entières.
+        var haut = avant - Points(reglages.DecalageContenuEffectifMm);
+        var premiereFaite = false;
 
         foreach (var etiquette in etiquettes)
         {
@@ -74,42 +87,23 @@ public static class BandeEtiquettes
 
             for (var exemplaire = 0; exemplaire < etiquette.Nombre; exemplaire++)
             {
-                Copier(etiquette, gris, largeur, hauteur, gauche, haut);
+                // La première commencerait avant le papier : son haut serait
+                // perdu. Sa version resserrée occupe ce qui reste.
+                if (!premiereFaite && haut < 0 && premiere is not null)
+                {
+                    Copier(premiere, gris, largeur, hauteur, (largeur - premiere.Largeur) / 2 + decalage, 0);
+                }
+                else
+                {
+                    Copier(etiquette, gris, largeur, hauteur, gauche, haut);
+                }
+
+                premiereFaite = true;
                 haut += pas;
             }
         }
 
         return (gris, largeur, hauteur);
-    }
-
-    /// <summary>
-    /// Rangées blanches à faire avancer, une seule fois, pour recaler le
-    /// papier quand l'impression tombe trop haut ou trop bas sur les
-    /// étiquettes.
-    ///
-    /// Le décalage vient de la position du papier au départ, pas du
-    /// logiciel : on le rattrape donc en déplaçant le papier, une fois, et
-    /// non en ajoutant un blanc avant chaque série. Pour descendre
-    /// l'impression, on avance d'autant. Pour la remonter — reculer est
-    /// impossible —, on avance d'un pas moins autant : l'étiquette suivante
-    /// arrive à la bonne place.
-    /// </summary>
-    /// <param name="reglages">Dimensions et espace des étiquettes.</param>
-    /// <param name="millimetres">De combien l'impression est trop haute ou trop basse.</param>
-    /// <param name="remonter">Vrai si l'impression est trop basse et doit remonter.</param>
-    public static int RangeesDeRecalage(ReglagesEtiquettes reglages, double millimetres, bool remonter)
-    {
-        ArgumentNullException.ThrowIfNull(reglages);
-
-        var pas = Pas(reglages);
-        var ecart = Points(Math.Max(0, millimetres)) % pas;
-
-        if (ecart == 0)
-        {
-            return 0;
-        }
-
-        return remonter ? pas - ecart : ecart;
     }
 
     /// <summary>

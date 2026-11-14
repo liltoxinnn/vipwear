@@ -279,25 +279,26 @@ envoie directement, chacune exactement à sa place sur le rouleau. Il la
 reconnaît à son nom (« Imprimante de tickets 58 mm » dans la fenêtre des
 étiquettes) ; ses options dans Windows n'ont pas à être touchées.
 
-La position se règle **une seule fois** :
+La position se règle **une seule fois**, dans la fenêtre des étiquettes ;
+elle est retenue :
 
-1. Imprimez quelques étiquettes, ou **Imprimer le réglage (5 étiquettes)** :
-   chacune porte alors un cadre qui doit suivre exactement ses bords.
-2. **Trop à droite ou à gauche ?** Appuyez sur **◀** ou **▶** (un millimètre
-   par appui). Le logiciel décale d'office de 5 mm vers la gauche sur une
-   imprimante de 58 mm, où le rouleau de 40 mm se cale contre la paroi.
-3. **Trop bas ou trop haut ?** Indiquez de combien de millimètres (« De
-   combien »), puis appuyez **une fois** sur **▲ Trop bas** ou **▼ Trop
-   haut** : le papier avance juste ce qu'il faut, une seule fois.
-4. Il glisse un peu plus à chaque étiquette : corrigez l'**espace entre deux
-   étiquettes**.
+- **Monter / descendre le texte** (▲ ▼, un millimètre par appui) : si le
+  code-barres ou ses chiffres sortent en bas de l'étiquette, montez le
+  texte. Il est monté de 3 mm d'office sur une imprimante de tickets.
+- **Gauche / droite** (◀ ▶) : décalé d'office de 5 mm vers la gauche sur une
+  imprimante de 58 mm, où le rouleau de 40 mm se cale contre la paroi.
+- **Espace entre deux étiquettes** : à corriger si le texte glisse un peu
+  plus à chaque étiquette.
+- **Imprimer le réglage (5 étiquettes)** imprime un cadre qui doit suivre les
+  bords de chaque étiquette, pour vérifier.
 
 L'impression commence aussitôt, sans blanc avant la première étiquette, et
-chaque série avance le papier d'un nombre entier d'étiquettes : une fois
-recalée, chaque série retombe juste d'elle-même. La dernière étiquette
-imprimée ressort au-delà de la barre de découpe, prête à décoller ; celle
-qui la suit reste vierge. **N'appuyez pas sur le bouton d'avance du papier**
-entre deux séries : sinon, recalez le papier (étape 3).
+chaque série avance le papier d'un nombre entier d'étiquettes. Quand le
+texte est monté, la première étiquette d'une série est un peu plus serrée
+— son haut est déjà passé sous la tête — mais garde son code et ses
+chiffres entiers. La dernière étiquette imprimée ressort au-delà de la
+barre de découpe ; celle qui la suit reste vierge. Évitez le bouton
+d'avance du papier entre deux séries.
 
 ### Imprimer les étiquettes
 
