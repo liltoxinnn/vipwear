@@ -105,6 +105,12 @@ public partial class VueModeleEtiquettes : VueModeleBase
     /// <summary>Vrai pendant le chargement des réglages : le type retenu ne doit pas être redeviné.</summary>
     private bool _chargement;
 
+    /// <summary>
+    /// Déplacement du texte déjà obtenu en recalant le papier : l'impression
+    /// suivante ne recale que la différence avec le réglage affiché.
+    /// </summary>
+    private double _decalageApplique;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SurImprimanteDeTickets))]
     [NotifyPropertyChangedFor(nameof(EtatImprimante))]
@@ -203,8 +209,8 @@ public partial class VueModeleEtiquettes : VueModeleBase
             : SurImprimanteDeTickets
                 ? "Les étiquettes partent directement, au pas exact du rouleau, sans blanc avant la première. " +
                   "Une imprimante de tickets ne voit pas les étiquettes : si le texte tombe trop haut ou trop " +
-                  "bas, montez-le ou descendez-le ci-dessous ; le réglage est retenu. Évitez le bouton d'avance " +
-                  "du papier entre deux séries."
+                  "bas, montez-le ou descendez-le ci-dessous. L'impression suivante recale le papier une fois ; " +
+                  "ensuite, toutes les étiquettes sortent pareilles. Évitez le bouton d'avance du papier."
                 : "Réglez la même taille d'étiquette dans les préférences de l'imprimante, dans Windows.";
 
     /// <summary>Ce qui a été imprimé, une fois la fenêtre fermée.</summary>
@@ -238,6 +244,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
         EspaceMm = reglages.EspaceMm;
         DecalageHorizontalMm = reglages.DecalageHorizontalEffectifMm;
         DecalageContenuMm = reglages.DecalageContenuEffectifMm;
+        _decalageApplique = reglages.DecalageContenuAppliqueMm;
 
         RemplirImprimantes(reglages.NomImprimante);
         ImprimanteChoisie = reglages.NomImprimante;
@@ -320,11 +327,26 @@ public partial class VueModeleEtiquettes : VueModeleBase
         EspaceMm = EspaceMm,
         DecalageHorizontalMm = DecalageHorizontalMm,
         DecalageContenuMm = DecalageContenuMm,
-
-        // Pas de blanc avant la première étiquette : la hauteur se règle en
-        // déplaçant le contenu de chaque étiquette.
-        DecalageVerticalMm = 0
+        DecalageContenuAppliqueMm = _decalageApplique
     }.Normaliser();
+
+    /// <summary>
+    /// Retient les réglages après une impression réussie : le déplacement du
+    /// texte est désormais obtenu, la prochaine impression ne recale rien.
+    /// </summary>
+    private void RetenirApresImpression(ReglagesEtiquettes reglages)
+    {
+        _decalageApplique = reglages.DecalageContenuEffectifMm;
+
+        try
+        {
+            _impression.Enregistrer(reglages with { DecalageContenuAppliqueMm = _decalageApplique });
+        }
+        catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
+        {
+            Journal.LogWarning(erreur, "Réglages des étiquettes non enregistrés.");
+        }
+    }
 
     // ------------------------------------------------------------------
     // Aperçu
@@ -356,6 +378,9 @@ public partial class VueModeleEtiquettes : VueModeleBase
             var parDefaut = new ReglagesEtiquettes { NomImprimante = value };
             DecalageHorizontalMm = parDefaut.DecalageHorizontalEffectifMm;
             DecalageContenuMm = parDefaut.DecalageContenuEffectifMm;
+
+            // Autre imprimante, autre papier : rien n'y a encore été recalé.
+            _decalageApplique = 0;
         }
 
         _ = VerifierFormatAsync();
@@ -514,14 +539,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
             EstOccupe = false;
         }
 
-        try
-        {
-            _impression.Enregistrer(reglages);
-        }
-        catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
-        {
-            Journal.LogWarning(erreur, "Réglages des étiquettes non enregistrés.");
-        }
+        RetenirApresImpression(reglages);
     }
 
     [RelayCommand]
@@ -647,14 +665,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
 
         // L'imprimante et la taille qui viennent de servir sont retenues :
         // la prochaine fois, il n'y aura qu'à appuyer sur Imprimer.
-        try
-        {
-            _impression.Enregistrer(reglages);
-        }
-        catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
-        {
-            Journal.LogWarning(erreur, "Réglages des étiquettes non enregistrés.");
-        }
+        RetenirApresImpression(reglages);
 
         // Pas de message à valider : la fenêtre se ferme, et l'écran qui l'a
         // ouverte affiche ce compte rendu dans sa barre d'état.

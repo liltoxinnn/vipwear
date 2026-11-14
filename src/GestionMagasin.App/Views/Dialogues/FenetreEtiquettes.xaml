@@ -265,7 +265,7 @@
                                     Margin="0,4,0,6" />
 
                             <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap"
-                                       Text="Le code-barres ou ses chiffres sortent en bas de l'étiquette ? Montez le texte : ▲, un millimètre par appui. Trop à droite : ◀. Le texte glisse un peu plus à chaque étiquette : corrigez l'espace." />
+                                       Text="Le code-barres ou ses chiffres sortent en bas de l'étiquette ? Montez le texte : ▲, un millimètre par appui. À l'impression suivante, le papier avance une fois pour se recaler (une étiquette peut rester vierge) ; ensuite toutes les étiquettes sortent pareilles. Trop à droite : ◀." />
                         </StackPanel>
 
 

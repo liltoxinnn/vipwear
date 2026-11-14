@@ -181,9 +181,7 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
                 .Select(d => Image(d.Article, magasin.NomMagasin, magasin.SymboleDevise, reglages, d.Nombre))
                 .ToList();
 
-            var premiere = PremiereResserree(aImprimer[0].Article, magasin.NomMagasin, magasin.SymboleDevise, reglages);
-
-            await EnvoyerSurTicketsAsync(images, reglages, "Étiquettes", premiere).ConfigureAwait(true);
+            await EnvoyerSurTicketsAsync(images, reglages, "Étiquettes").ConfigureAwait(true);
 
             return total;
         }
@@ -280,8 +278,7 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
     private async Task EnvoyerSurTicketsAsync(
         IReadOnlyList<ImageEtiquette> images,
         ReglagesEtiquettes reglages,
-        string nomDocument,
-        ImageEtiquette? premiere = null)
+        string nomDocument)
     {
         var nomImprimante = reglages.NomImprimante!;
 
@@ -292,13 +289,13 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
                 "l'imprimante dans la liste.");
         }
 
-        var (gris, largeur, hauteur) = BandeEtiquettes.Assembler(images, reglages, premiere);
+        var (gris, largeur, hauteur) = BandeEtiquettes.Assembler(images, reglages);
 
         _journal.LogInformation(
-            "{Document} : {Nombre} étiquette(s) de {Largeur} × {Hauteur} mm, pas de {Pas} points, vers la " +
-            "tête de {Tete} points de « {Imprimante} ».",
+            "{Document} : {Nombre} étiquette(s) de {Largeur} × {Hauteur} mm, pas de {Pas} points, recalage de " +
+            "{Recalage} rangées, vers la tête de {Tete} points de « {Imprimante} ».",
             nomDocument, images.Sum(i => i.Nombre), reglages.LargeurMm, reglages.HauteurMm,
-            BandeEtiquettes.Pas(reglages), largeur, nomImprimante);
+            BandeEtiquettes.Pas(reglages), BandeEtiquettes.AvanceDeRecalage(reglages), largeur, nomImprimante);
 
         try
         {
@@ -311,39 +308,6 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
         catch (ImpressionTicketException erreur)
         {
             throw new ImpressionEtiquettesException(erreur.Message, erreur);
-        }
-    }
-
-    /// <summary>
-    /// Première étiquette d'une série dont le contenu est remonté : le haut de
-    /// l'étiquette est déjà passé sous la tête quand elle commence, son contenu
-    /// est donc composé pour la hauteur qui reste. Rien si le contenu n'est pas
-    /// remonté, ou s'il ne tient pas : elle part alors comme les autres, le
-    /// haut coupé.
-    /// </summary>
-    private static ImageEtiquette? PremiereResserree(
-        ArticleEtiquette article,
-        string nomMagasin,
-        string symboleDevise,
-        ReglagesEtiquettes reglages)
-    {
-        var remontee = reglages.DecalageContenuEffectifMm;
-
-        if (remontee <= 0)
-        {
-            return null;
-        }
-
-        try
-        {
-            var mise = CompositionEtiquette.Composer(
-                article, nomMagasin, symboleDevise, reglages, BandeEtiquettes.Resolution, remontee);
-
-            return new ImageEtiquette(RenduEtiquette.Gris(mise), mise.Largeur, mise.Hauteur, 1);
-        }
-        catch (EtiquetteImpossibleException)
-        {
-            return null;
         }
     }
 

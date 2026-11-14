@@ -119,19 +119,13 @@ public static class CompositionEtiquette
     /// <param name="symboleDevise">Symbole de la devise du prix.</param>
     /// <param name="reglages">Dimensions et contenu de l'étiquette.</param>
     /// <param name="pointsParPouce">Résolution de l'imprimante.</param>
-    /// <param name="hauteurRetireeMm">
-    /// Haut de l'étiquette déjà passé sous la tête : le contenu tient dans ce
-    /// qui reste. Sert à la première étiquette d'une série dont le contenu
-    /// est remonté.
-    /// </param>
     /// <exception cref="EtiquetteImpossibleException">Code illisible ou étiquette trop petite.</exception>
     public static MiseEnPageEtiquette Composer(
         ArticleEtiquette article,
         string? nomMagasin,
         string? symboleDevise,
         ReglagesEtiquettes reglages,
-        int pointsParPouce = ResolutionCourante,
-        double hauteurRetireeMm = 0)
+        int pointsParPouce = ResolutionCourante)
     {
         ArgumentNullException.ThrowIfNull(article);
         ArgumentNullException.ThrowIfNull(reglages);
@@ -148,7 +142,7 @@ public static class CompositionEtiquette
         static int HauteurLigne(int corps) => (int)Math.Ceiling(corps * Interligne);
 
         var largeur = Points(reglages.LargeurMm);
-        var hauteur = Points(reglages.HauteurMm - Math.Clamp(hauteurRetireeMm, 0, reglages.HauteurMm / 2.0));
+        var hauteur = Points(reglages.HauteurMm);
         var marge = Math.Max(2, Points(MargeMm));
         var interieur = largeur - 2 * marge;
 

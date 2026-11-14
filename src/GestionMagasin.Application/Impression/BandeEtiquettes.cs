@@ -10,14 +10,18 @@ public sealed record ImageEtiquette(byte[] Gris, int Largeur, int Hauteur, int N
 /// Une imprimante de tickets ne voit pas les étiquettes : elle déroule le
 /// rouleau comme du papier ordinaire. Toute la série est donc dessinée en
 /// une seule longue image, chaque étiquette exactement un pas plus bas que
-/// la précédente — sa hauteur plus l'espace qui la sépare de la suivante —,
-/// au point près.
+/// la précédente — sa hauteur plus l'espace qui la suit —, au point près.
+/// Toutes les étiquettes y sont identiques : même texte, même taille, même
+/// place.
 ///
-/// Le travail avance toujours le papier d'un nombre entier de pas : quand la
-/// première série part bien placée, toutes les suivantes le sont aussi, sans
-/// rien régler de nouveau. La dernière étiquette ressort au-delà de la barre
-/// de découpe, prête à décoller ; l'étiquette suivante, à demi passée sous la
-/// tête, reste vierge.
+/// Le travail avance toujours le papier d'un nombre entier de pas : quand
+/// une série tombe juste, la suivante aussi. La dernière étiquette ressort
+/// au-delà de la barre de découpe, prête à décoller ; la suivante, à demi
+/// passée sous la tête, reste vierge.
+///
+/// Monter ou descendre le texte ne change pas le dessin des étiquettes :
+/// c'est le papier qui est recalé, une seule fois, au début de l'impression
+/// qui suit le changement.
 /// </summary>
 public static class BandeEtiquettes
 {
@@ -41,19 +45,39 @@ public static class BandeEtiquettes
         return Points(normalises.HauteurMm + normalises.EspaceMm);
     }
 
+    /// <summary>
+    /// Rangées blanches à faire avancer avant la série, une seule fois, pour
+    /// obtenir le déplacement du texte demandé depuis la dernière impression.
+    ///
+    /// Pour descendre le texte, le papier avance d'autant avant la première
+    /// étiquette. Pour le monter — reculer est impossible —, il avance d'un
+    /// pas moins autant : l'étiquette suivante arrive sous la tête avec la
+    /// bonne avance. Zéro quand rien n'a changé.
+    /// </summary>
+    public static int AvanceDeRecalage(ReglagesEtiquettes reglages)
+    {
+        ArgumentNullException.ThrowIfNull(reglages);
+
+        reglages = reglages.Normaliser();
+
+        var pas = Pas(reglages);
+        var ecart = Points(reglages.DecalageContenuEffectifMm - reglages.DecalageContenuAppliqueMm) % pas;
+
+        return ecart switch
+        {
+            0 => 0,
+            > 0 => pas - ecart,
+            _ => -ecart
+        };
+    }
+
     /// <summary>Assemble la série en une seule image, de la largeur de la tête.</summary>
     /// <param name="etiquettes">Étiquettes de la série, dans l'ordre.</param>
-    /// <param name="reglages">Dimensions, espace et décalages.</param>
-    /// <param name="premiere">
-    /// Première étiquette resserrée, pour quand le contenu remonté la ferait
-    /// commencer avant le début du papier : composée pour la hauteur qui
-    /// reste, elle garde son code et ses chiffres entiers.
-    /// </param>
+    /// <param name="reglages">Dimensions, espace, décalage et déplacement du texte.</param>
     /// <returns>L'image en niveaux de gris, sa largeur et sa hauteur en points.</returns>
     public static (byte[] Gris, int Largeur, int Hauteur) Assembler(
         IReadOnlyList<ImageEtiquette> etiquettes,
-        ReglagesEtiquettes reglages,
-        ImageEtiquette? premiere = null)
+        ReglagesEtiquettes reglages)
     {
         ArgumentNullException.ThrowIfNull(etiquettes);
         ArgumentNullException.ThrowIfNull(reglages);
@@ -64,22 +88,16 @@ public static class BandeEtiquettes
         var pas = Pas(reglages);
         var nombre = etiquettes.Sum(e => Math.Max(0, e.Nombre));
 
-        // Avance avant la première étiquette, ramenée à moins d'un pas ; le
-        // reste du dernier pas sort la dernière étiquette. Le total fait
-        // ainsi un nombre entier de pas.
-        var avant = Points(reglages.DecalageVerticalMm) % pas;
-        var hauteur = (nombre + 1) * pas;
+        // Recalage éventuel, puis les étiquettes, puis le pas qui fait
+        // sortir la dernière : après le recalage, un nombre entier de pas.
+        var recalage = AvanceDeRecalage(reglages);
+        var hauteur = recalage + (nombre + 1) * pas;
 
         var gris = new byte[largeur * hauteur];
         Array.Fill(gris, (byte)255);
 
         var decalage = Points(reglages.DecalageHorizontalEffectifMm);
-
-        // Contenu remonté : chaque étiquette part d'autant plus tôt. Celles
-        // qui suivent la première prennent ce temps sur l'espace et la fin de
-        // la précédente, déjà sortie : elles tombent entières.
-        var haut = avant - Points(reglages.DecalageContenuEffectifMm);
-        var premiereFaite = false;
+        var haut = recalage;
 
         foreach (var etiquette in etiquettes)
         {
@@ -87,18 +105,7 @@ public static class BandeEtiquettes
 
             for (var exemplaire = 0; exemplaire < etiquette.Nombre; exemplaire++)
             {
-                // La première commencerait avant le papier : son haut serait
-                // perdu. Sa version resserrée occupe ce qui reste.
-                if (!premiereFaite && haut < 0 && premiere is not null)
-                {
-                    Copier(premiere, gris, largeur, hauteur, (largeur - premiere.Largeur) / 2 + decalage, 0);
-                }
-                else
-                {
-                    Copier(etiquette, gris, largeur, hauteur, gauche, haut);
-                }
-
-                premiereFaite = true;
+                Copier(etiquette, gris, largeur, hauteur, gauche, haut);
                 haut += pas;
             }
         }

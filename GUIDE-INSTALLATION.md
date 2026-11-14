@@ -284,21 +284,23 @@ elle est retenue :
 
 - **Monter / descendre le texte** (▲ ▼, un millimètre par appui) : si le
   code-barres ou ses chiffres sortent en bas de l'étiquette, montez le
-  texte. Il est monté de 3 mm d'office sur une imprimante de tickets.
+  texte. Il est monté de 3 mm d'office sur une imprimante de tickets. À
+  l'impression qui suit un changement, le papier avance une fois pour se
+  recaler (une étiquette peut rester vierge) ; ensuite, toutes les
+  étiquettes sortent pareilles, au même endroit.
 - **Gauche / droite** (◀ ▶) : décalé d'office de 5 mm vers la gauche sur une
   imprimante de 58 mm, où le rouleau de 40 mm se cale contre la paroi.
-- **Espace entre deux étiquettes** : à corriger si le texte glisse un peu
-  plus à chaque étiquette.
+- **Espace entre deux étiquettes** : 3 mm d'office, celui des rouleaux de
+  40 × 20 du magasin. Si le texte remonte ou descend un peu plus à chaque
+  étiquette, c'est que l'espace du rouleau est différent : corrigez-le.
 - **Imprimer le réglage (5 étiquettes)** imprime un cadre qui doit suivre les
   bords de chaque étiquette, pour vérifier.
 
 L'impression commence aussitôt, sans blanc avant la première étiquette, et
-chaque série avance le papier d'un nombre entier d'étiquettes. Quand le
-texte est monté, la première étiquette d'une série est un peu plus serrée
-— son haut est déjà passé sous la tête — mais garde son code et ses
-chiffres entiers. La dernière étiquette imprimée ressort au-delà de la
-barre de découpe ; celle qui la suit reste vierge. Évitez le bouton
-d'avance du papier entre deux séries.
+chaque série avance le papier d'un nombre entier d'étiquettes : une fois
+réglée, chaque série retombe juste. La dernière étiquette imprimée ressort
+au-delà de la barre de découpe ; celle qui la suit reste vierge. Évitez le
+bouton d'avance du papier entre deux séries.
 
 ### Imprimer les étiquettes
 

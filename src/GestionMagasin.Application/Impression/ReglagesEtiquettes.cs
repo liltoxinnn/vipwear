@@ -47,7 +47,7 @@ public sealed record ReglagesEtiquettes
     /// l'ancienne taille proposée d'office ; le magasin utilise des
     /// étiquettes de 40 × 20.
     /// </summary>
-    public const int VersionActuelle = 4;
+    public const int VersionActuelle = 5;
 
     /// <summary>Version du fichier relu ; zéro pour un fichier d'avant la numérotation.</summary>
     public int Version { get; init; }
@@ -100,11 +100,23 @@ public sealed record ReglagesEtiquettes
     public const double DecalageHorizontalTickets58 = -5.0;
 
     /// <summary>
-    /// Imprimante de tickets : le contenu de chaque étiquette remonte
-    /// (positif) ou descend (négatif) d'autant de millimètres. Rien tant
-    /// qu'il n'a pas été réglé : voir <see cref="DecalageContenuEffectifMm"/>.
+    /// Imprimante de tickets : le texte de chaque étiquette remonte (positif)
+    /// ou descend (négatif) d'autant de millimètres. Rien tant qu'il n'a pas
+    /// été réglé : voir <see cref="DecalageContenuEffectifMm"/>.
+    ///
+    /// Le texte ne bouge pas dans l'étiquette : c'est le papier qui est
+    /// recalé, une fois, à l'impression qui suit un changement (voir
+    /// <see cref="DecalageContenuAppliqueMm"/>). Toutes les étiquettes
+    /// sortent ainsi pareilles, à la même taille et au même endroit.
     /// </summary>
     public double? DecalageContenuMm { get; init; }
+
+    /// <summary>
+    /// Déplacement du texte déjà obtenu en recalant le papier. Tant qu'il
+    /// diffère du réglage, l'impression suivante commence par avancer le
+    /// papier de la différence, une seule fois.
+    /// </summary>
+    public double DecalageContenuAppliqueMm { get; init; }
 
     /// <summary>
     /// Contenu remonté d'office sur une imprimante de tickets : sur la R58P du
@@ -127,17 +139,15 @@ public sealed record ReglagesEtiquettes
         DecalageHorizontalMm ?? (TypeEffectif == TypeImprimanteEtiquettes.Tickets58 ? DecalageHorizontalTickets58 : 0);
 
     /// <summary>
-    /// Imprimante de tickets : avance avant la première étiquette, en
-    /// millimètres. Nulle d'office : l'impression commence là où est le
-    /// papier, sans blanc. ▲ et ▼ la corrigent si les étiquettes sortent
-    /// trop bas ou trop haut.
+    /// Espace entre deux étiquettes des rouleaux de 40 × 20 du magasin : 3 mm,
+    /// soit un pas de 23 mm. Compté 2 mm, chaque étiquette tombait un peu plus
+    /// haut que la précédente.
     /// </summary>
-    public double DecalageVerticalMm { get; init; } = DecalageVerticalParDefaut;
+    public const double EspaceParDefaut = 3.0;
 
-    public const double EspaceParDefaut = 2.0;
+    /// <summary>Ancien espace d'office, retenu tel quel par les versions précédentes.</summary>
+    private const double AncienEspace = 2.0;
 
-    /// <summary>Aucun blanc avant la première étiquette.</summary>
-    public const double DecalageVerticalParDefaut = 0;
 
 
     /// <summary>Sorte d'imprimante retenue, ou devinée d'après son nom.</summary>
@@ -196,13 +206,11 @@ public sealed record ReglagesEtiquettes
                 lus = lus with { HauteurMm = HauteurParDefaut };
             }
 
-            // L'avance de 11 mm retenue par la version 2 n'avait été choisie par
-            // personne. Depuis la version 4, la hauteur ne se règle plus par un
-            // blanc avant chaque série, mais en recalant le papier une fois :
-            // une avance retenue avant cela disparaît.
-            if (lus.Version < 4 && lus.DecalageVerticalMm != 0)
+            // 2 mm était l'espace d'office des versions précédentes, retenu sans
+            // avoir été choisi : les rouleaux du magasin ont 3 mm.
+            if (lus.Version < 5 && Math.Abs(lus.EspaceMm - AncienEspace) < 0.05)
             {
-                lus = lus with { DecalageVerticalMm = DecalageVerticalParDefaut };
+                lus = lus with { EspaceMm = EspaceParDefaut };
             }
 
             // Un décalage latéral de zéro n'était que la valeur d'office des
@@ -234,7 +242,8 @@ public sealed record ReglagesEtiquettes
         DecalageContenuMm = DecalageContenuMm is { } contenu
             ? Borner(contenu, -DecalageContenuMaximal, DecalageContenuMaximal, 0)
             : null,
-        DecalageVerticalMm = Borner(DecalageVerticalMm, 0, 40, DecalageVerticalParDefaut)
+        DecalageContenuAppliqueMm = Borner(
+            DecalageContenuAppliqueMm, -DecalageContenuMaximal, DecalageContenuMaximal, 0)
     };
 
     /// <summary>Valeur au dixième de millimètre, dans ses bornes ; la valeur d'origine si elle est illisible.</summary>
