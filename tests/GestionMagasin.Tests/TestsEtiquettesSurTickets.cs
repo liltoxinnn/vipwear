@@ -224,6 +224,70 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
+    public void Sur_une_imprimante_de_58_l_etiquette_part_5_mm_a_gauche_d_office()
+    {
+        // Le rouleau de 40 mm se cale contre la paroi de gauche du logement :
+        // au milieu de la tête, l'étiquette sortait 5 à 6 mm trop à droite.
+        var reglages = new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" };
+
+        Assert.Null(reglages.DecalageHorizontalMm);
+        Assert.Equal(-5, reglages.DecalageHorizontalEffectifMm);
+
+        var (gris, largeur, _) = BandeEtiquettes.Assembler([Noire(1)], reglages);
+        var gauche = (384 - 320) / 2 - 40;
+
+        // Les 8 premières colonnes de l'étiquette — sa marge — tombent hors de
+        // la tête ; le reste commence au tout premier point.
+        Assert.Equal(-8, gauche);
+        Assert.Equal(0, gris[0 * largeur + 0]);
+        Assert.Equal(0, gris[0 * largeur + 320 + gauche - 1]);
+        Assert.Equal(255, gris[0 * largeur + 320 + gauche]);
+
+        // Une imprimante d'étiquettes, elle, n'a aucun décalage d'office.
+        Assert.Equal(0, new ReglagesEtiquettes { NomImprimante = "Xprinter XP-365B" }.DecalageHorizontalEffectifMm);
+    }
+
+    [Fact]
+    public void Un_decalage_lateral_reste_a_zero_des_versions_precedentes_prend_celui_d_office()
+    {
+        var anciens = ReglagesEtiquettes.DepuisJson(
+            """{ "Version": 3, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "DecalageHorizontalMm": 0, "DecalageVerticalMm": 6 }""");
+
+        Assert.Equal(-5, anciens.DecalageHorizontalEffectifMm);
+        Assert.Equal(0, anciens.DecalageVerticalMm);
+
+        // Réglé depuis, même à zéro, il est gardé.
+        var regle = new ReglagesEtiquettes { NomImprimante = "POS-58 R58P", DecalageHorizontalMm = 0 };
+        Assert.Equal(0, ReglagesEtiquettes.DepuisJson(regle.VersJson()).DecalageHorizontalEffectifMm);
+    }
+
+    [Theory]
+    [InlineData(3, true, 176 - 24)]
+    [InlineData(3, false, 24)]
+    [InlineData(0, true, 0)]
+    [InlineData(22, true, 0)]
+    [InlineData(25, false, 24)]
+    public void Recaler_le_papier_avance_une_seule_fois_juste_ce_qu_il_faut(double mm, bool remonter, int attendu)
+    {
+        // Remonter de 3 mm : reculer est impossible, on avance d'un pas
+        // moins 3 mm et l'étiquette suivante arrive à la bonne place.
+        Assert.Equal(attendu, BandeEtiquettes.RangeesDeRecalage(R58P, mm, remonter));
+    }
+
+    [Fact]
+    public void Le_recalage_n_envoie_que_des_rangees_blanches()
+    {
+        var travail = EscPos.AvancePapier(384, 152);
+
+        Assert.Equal([0x1B, 0x40], travail[..2]);
+
+        // Deux bandes (128 + 24 rangées), et pas un seul point noir.
+        Assert.Equal(2 + 2 * 8 + 48 * 152, travail.Length);
+        Assert.Equal(EscPos.EnteteImage(48, 128), travail[2..10]);
+        Assert.All(travail[10..(10 + 48 * 128)], octet => Assert.Equal(0, octet));
+    }
+
+    [Fact]
     public void Les_reglages_de_position_sont_retenus_et_bornes()
     {
         var reglages = R58P with

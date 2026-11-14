@@ -281,21 +281,23 @@ reconnaît à son nom (« Imprimante de tickets 58 mm » dans la fenêtre des
 
 La position se règle **une seule fois** :
 
-1. Placez le rouleau bien au milieu de l'imprimante.
-2. Fenêtre des étiquettes → **Imprimer le réglage (5 étiquettes)**. Chacune
-   porte un cadre qui doit suivre exactement ses bords.
-3. Le cadre est trop bas de 5 mm : appuyez **5 fois sur ▲** (un millimètre
-   par appui) ; trop haut : **▼** ; trop à droite : **◀** ; trop à gauche :
-   **▶**. Il glisse un peu plus à chaque étiquette : corrigez l'**espace
-   entre deux étiquettes**. Réimprimez le réglage jusqu'à ce qu'il tombe
-   juste.
+1. Imprimez quelques étiquettes, ou **Imprimer le réglage (5 étiquettes)** :
+   chacune porte alors un cadre qui doit suivre exactement ses bords.
+2. **Trop à droite ou à gauche ?** Appuyez sur **◀** ou **▶** (un millimètre
+   par appui). Le logiciel décale d'office de 5 mm vers la gauche sur une
+   imprimante de 58 mm, où le rouleau de 40 mm se cale contre la paroi.
+3. **Trop bas ou trop haut ?** Indiquez de combien de millimètres (« De
+   combien »), puis appuyez **une fois** sur **▲ Trop bas** ou **▼ Trop
+   haut** : le papier avance juste ce qu'il faut, une seule fois.
+4. Il glisse un peu plus à chaque étiquette : corrigez l'**espace entre deux
+   étiquettes**.
 
 L'impression commence aussitôt, sans blanc avant la première étiquette, et
 chaque série avance le papier d'un nombre entier d'étiquettes : une fois
-réglée, chaque série retombe juste d'elle-même. La dernière étiquette
+recalée, chaque série retombe juste d'elle-même. La dernière étiquette
 imprimée ressort au-delà de la barre de découpe, prête à décoller ; celle
 qui la suit reste vierge. **N'appuyez pas sur le bouton d'avance du papier**
-entre deux séries : sinon, réimprimez le réglage.
+entre deux séries : sinon, recalez le papier (étape 3).
 
 ### Imprimer les étiquettes
 

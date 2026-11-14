@@ -65,7 +65,7 @@ public static class BandeEtiquettes
         var gris = new byte[largeur * hauteur];
         Array.Fill(gris, (byte)255);
 
-        var decalage = Points(reglages.DecalageHorizontalMm);
+        var decalage = Points(reglages.DecalageHorizontalEffectifMm);
         var haut = avant;
 
         foreach (var etiquette in etiquettes)
@@ -80,6 +80,36 @@ public static class BandeEtiquettes
         }
 
         return (gris, largeur, hauteur);
+    }
+
+    /// <summary>
+    /// Rangées blanches à faire avancer, une seule fois, pour recaler le
+    /// papier quand l'impression tombe trop haut ou trop bas sur les
+    /// étiquettes.
+    ///
+    /// Le décalage vient de la position du papier au départ, pas du
+    /// logiciel : on le rattrape donc en déplaçant le papier, une fois, et
+    /// non en ajoutant un blanc avant chaque série. Pour descendre
+    /// l'impression, on avance d'autant. Pour la remonter — reculer est
+    /// impossible —, on avance d'un pas moins autant : l'étiquette suivante
+    /// arrive à la bonne place.
+    /// </summary>
+    /// <param name="reglages">Dimensions et espace des étiquettes.</param>
+    /// <param name="millimetres">De combien l'impression est trop haute ou trop basse.</param>
+    /// <param name="remonter">Vrai si l'impression est trop basse et doit remonter.</param>
+    public static int RangeesDeRecalage(ReglagesEtiquettes reglages, double millimetres, bool remonter)
+    {
+        ArgumentNullException.ThrowIfNull(reglages);
+
+        var pas = Pas(reglages);
+        var ecart = Points(Math.Max(0, millimetres)) % pas;
+
+        if (ecart == 0)
+        {
+            return 0;
+        }
+
+        return remonter ? pas - ecart : ecart;
     }
 
     /// <summary>

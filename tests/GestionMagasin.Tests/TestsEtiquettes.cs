@@ -137,7 +137,7 @@ public class TestsEtiquettes
     }
 
     [Fact]
-    public void Retirer_le_nom_du_magasin_donne_un_texte_plus_grand_sur_40_x_20()
+    public void Sur_40_x_20_le_texte_reste_petit_et_le_code_garde_sa_hauteur()
     {
         var avec = CompositionEtiquette.Composer(
             Article(CodesBarres.ComposerCodeMagasin(7)), "VIP MEN’S STORE", "DA", ReglagesDuMagasin);
@@ -149,9 +149,13 @@ public class TestsEtiquettes
         Assert.Contains(avec.Textes, t => t.Texte == "VIP MEN’S STORE");
         Assert.DoesNotContain(sans.Textes, t => t.Texte == "VIP MEN’S STORE");
 
-        Assert.True(
-            sans.Textes.Single(t => t.Texte == "t shirt nike").Corps >
-            avec.Textes.Single(t => t.Texte == "t shirt nike").Corps);
+        // Écriture discrète : le nom de l'article fait à peine plus de 2 mm,
+        // le prix moins de 3 mm.
+        Assert.True(avec.Textes.Single(t => t.Texte == "t shirt nike").Corps <= 2.15 * PointsParMm);
+        Assert.True(avec.Textes.Single(t => t.Texte == "2 500 DA").Corps <= 2.85 * PointsParMm);
+
+        // Sans le nom du magasin, la place libérée va au code-barres.
+        Assert.True(sans.Barres.Min(b => b.Hauteur) > avec.Barres.Min(b => b.Hauteur));
     }
 
     [Fact]

@@ -52,6 +52,15 @@ public interface IServiceImpressionEtiquettes
     /// </summary>
     Task ImprimerReglageAsync(ReglagesEtiquettes reglages);
 
+    /// <summary>
+    /// Imprimante de tickets : fait avancer le papier une seule fois, pour
+    /// que l'impression tombe juste sur les étiquettes.
+    /// </summary>
+    /// <param name="reglages">Imprimante, dimensions et espace des étiquettes.</param>
+    /// <param name="millimetres">De combien l'impression est trop haute ou trop basse.</param>
+    /// <param name="remonter">Vrai si l'impression est trop basse.</param>
+    Task RecalerAsync(ReglagesEtiquettes reglages, double millimetres, bool remonter);
+
     /// <summary>Imprime les étiquettes demandées et retourne leur nombre.</summary>
     /// <exception cref="ImpressionEtiquettesException">Imprimante absente, refus de Windows.</exception>
     /// <exception cref="EtiquetteImpossibleException">Un article ne tient pas sur l'étiquette.</exception>
@@ -266,6 +275,48 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
             .ToList();
 
         await EnvoyerSurTicketsAsync(images, reglages, "Réglage des étiquettes").ConfigureAwait(true);
+    }
+
+    public async Task RecalerAsync(ReglagesEtiquettes reglages, double millimetres, bool remonter)
+    {
+        reglages = reglages.Normaliser();
+
+        if (!reglages.EstConfiguree || !reglages.SurImprimanteDeTickets)
+        {
+            throw new ImpressionEtiquettesException(
+                "Le recalage ne concerne que les imprimantes de tickets : choisissez-la, et sa sorte, d'abord.");
+        }
+
+        var nomImprimante = reglages.NomImprimante!;
+
+        if (SpouleurWindows.EstVirtuelle(nomImprimante))
+        {
+            throw new ImpressionEtiquettesException(
+                $"« {nomImprimante} » n'est pas une imprimante : elle fabrique un fichier.");
+        }
+
+        var rangees = BandeEtiquettes.RangeesDeRecalage(reglages, millimetres, remonter);
+
+        if (rangees == 0)
+        {
+            return;
+        }
+
+        var largeur = BandeEtiquettes.PointsParLigne(reglages.TypeEffectif);
+
+        _journal.LogInformation(
+            "Recalage des étiquettes : {Sens} de {Millimetres} mm, avance de {Rangees} rangées sur « {Imprimante} ».",
+            remonter ? "remonter" : "descendre", millimetres, rangees, nomImprimante);
+
+        try
+        {
+            await Task.Run(() => SpouleurWindows.EnvoyerBrut(
+                nomImprimante, "Recalage des étiquettes", EscPos.AvancePapier(largeur, rangees))).ConfigureAwait(true);
+        }
+        catch (ImpressionTicketException erreur)
+        {
+            throw new ImpressionEtiquettesException(erreur.Message, erreur);
+        }
     }
 
     /// <summary>Nombre d'étiquettes d'une série de réglage.</summary>

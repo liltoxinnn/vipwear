@@ -47,7 +47,7 @@ public sealed record ReglagesEtiquettes
     /// l'ancienne taille proposée d'office ; le magasin utilise des
     /// étiquettes de 40 × 20.
     /// </summary>
-    public const int VersionActuelle = 3;
+    public const int VersionActuelle = 4;
 
     /// <summary>Version du fichier relu ; zéro pour un fichier d'avant la numérotation.</summary>
     public int Version { get; init; }
@@ -87,8 +87,22 @@ public sealed record ReglagesEtiquettes
     /// <summary>
     /// Imprimante de tickets : décalage de l'impression vers la droite (positif)
     /// ou la gauche (négatif), en millimètres, à partir du milieu de la tête.
+    /// Rien tant qu'il n'a pas été réglé : voir <see cref="DecalageHorizontalEffectifMm"/>.
     /// </summary>
-    public double DecalageHorizontalMm { get; init; }
+    public double? DecalageHorizontalMm { get; init; }
+
+    /// <summary>
+    /// Décalage d'office sur une imprimante de tickets de 58 mm. Le rouleau
+    /// de 40 mm, plus étroit que le logement, s'y cale contre la paroi de
+    /// gauche : imprimée au milieu de la tête, l'étiquette sortait 5 à 6 mm
+    /// trop à droite, le code-barres au ras du bord.
+    /// </summary>
+    public const double DecalageHorizontalTickets58 = -5.0;
+
+    /// <summary>Décalage appliqué : celui réglé, sinon celui d'office pour cette sorte d'imprimante.</summary>
+    [JsonIgnore]
+    public double DecalageHorizontalEffectifMm =>
+        DecalageHorizontalMm ?? (TypeEffectif == TypeImprimanteEtiquettes.Tickets58 ? DecalageHorizontalTickets58 : 0);
 
     /// <summary>
     /// Imprimante de tickets : avance avant la première étiquette, en
@@ -103,12 +117,6 @@ public sealed record ReglagesEtiquettes
     /// <summary>Aucun blanc avant la première étiquette.</summary>
     public const double DecalageVerticalParDefaut = 0;
 
-    /// <summary>
-    /// Ancienne avance d'office : elle supposait un espace entre deux
-    /// étiquettes au ras de la barre de découpe, et faisait sortir chaque
-    /// étiquette 11 mm trop bas.
-    /// </summary>
-    private const double AncienDecalageVertical = 11.0;
 
     /// <summary>Sorte d'imprimante retenue, ou devinée d'après son nom.</summary>
     [JsonIgnore]
@@ -166,11 +174,21 @@ public sealed record ReglagesEtiquettes
                 lus = lus with { HauteurMm = HauteurParDefaut };
             }
 
-            // L'avance de 11 mm retenue par la version précédente n'avait été
-            // choisie par personne : elle disparaît.
-            if (lus.Version < 3 && Math.Abs(lus.DecalageVerticalMm - AncienDecalageVertical) < 0.05)
+            // L'avance de 11 mm retenue par la version 2 n'avait été choisie par
+            // personne. Depuis la version 4, la hauteur ne se règle plus par un
+            // blanc avant chaque série, mais en recalant le papier une fois :
+            // une avance retenue avant cela disparaît.
+            if (lus.Version < 4 && lus.DecalageVerticalMm != 0)
             {
                 lus = lus with { DecalageVerticalMm = DecalageVerticalParDefaut };
+            }
+
+            // Un décalage latéral de zéro n'était que la valeur d'office des
+            // versions précédentes : il cède la place au décalage d'office de
+            // l'imprimante.
+            if (lus.Version < 4 && lus.DecalageHorizontalMm == 0)
+            {
+                lus = lus with { DecalageHorizontalMm = null };
             }
 
             return lus.Normaliser();
@@ -190,7 +208,7 @@ public sealed record ReglagesEtiquettes
         HauteurMm = Math.Clamp(HauteurMm, DimensionMinimale, DimensionMaximale),
         Type = Type is { } type && Enum.IsDefined(type) ? type : null,
         EspaceMm = Borner(EspaceMm, 0, 10, EspaceParDefaut),
-        DecalageHorizontalMm = Borner(DecalageHorizontalMm, -20, 20, 0),
+        DecalageHorizontalMm = DecalageHorizontalMm is { } horizontal ? Borner(horizontal, -20, 20, 0) : null,
         DecalageVerticalMm = Borner(DecalageVerticalMm, 0, 40, DecalageVerticalParDefaut)
     };
 

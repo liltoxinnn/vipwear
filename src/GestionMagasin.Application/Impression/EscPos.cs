@@ -135,6 +135,19 @@ public static class EscPos
         return flux.ToArray();
     }
 
+    /// <summary>
+    /// Avance du papier d'un nombre exact de rangées, sans rien imprimer :
+    /// des rangées d'image blanches, qui avancent exactement comme les
+    /// rangées des étiquettes. Une avance en lignes de texte n'aurait pas la
+    /// même unité sur toutes les imprimantes.
+    /// </summary>
+    public static byte[] AvancePapier(int largeur, int rangees)
+    {
+        var points = new byte[Monochrome.OctetsParRangee(largeur) * Math.Max(0, rangees)];
+
+        return Etiquettes(points, largeur, Math.Max(0, rangees));
+    }
+
     public static byte[] EnteteImage(int octetsParRangee, int rangees) =>
     [
         0x1D, 0x76, 0x30, 0x00,

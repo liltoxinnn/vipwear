@@ -166,7 +166,7 @@ public static class CompositionEtiquette
         }
 
         // --- Lignes de texte -----------------------------------------------
-        const double chiffresMm = 2.0;
+        const double chiffresMm = 1.7;
         var espace = Math.Max(1, Points(0.5));
         var prix = reglages.AfficherPrix ? FormaterPrix(article.Prix, symboleDevise) : null;
         var magasin = reglages.AfficherMagasin && !string.IsNullOrWhiteSpace(nomMagasin) ? nomMagasin.Trim() : null;
@@ -320,30 +320,30 @@ public static class CompositionEtiquette
 
         if (magasin is not null)
         {
-            rangees.Add(new Rangee([new Cellule(magasin, 1.9, true)]));
+            rangees.Add(new Rangee([new Cellule(magasin, 1.6, true)]));
         }
 
-        rangees.Add(new Rangee([new Cellule((article.Nom ?? string.Empty).Trim(), 2.5, true)]));
+        rangees.Add(new Rangee([new Cellule((article.Nom ?? string.Empty).Trim(), 2.1, true)]));
 
         if (disposition == Disposition.Etagee)
         {
             if (detail is not null)
             {
-                rangees.Add(new Rangee([new Cellule(detail, 2.2, false)]));
+                rangees.Add(new Rangee([new Cellule(detail, 1.9, false)]));
             }
 
             if (prix is not null)
             {
-                rangees.Add(new Rangee([new Cellule(prix, 3.4, true)]));
+                rangees.Add(new Rangee([new Cellule(prix, 2.8, true)]));
             }
         }
         else if (detail is not null && prix is not null)
         {
-            rangees.Add(new Rangee([new Cellule(detail, 2.2, false), new Cellule(prix, 2.6, true)]));
+            rangees.Add(new Rangee([new Cellule(detail, 1.9, false), new Cellule(prix, 2.3, true)]));
         }
         else if ((detail ?? prix) is { } seul)
         {
-            rangees.Add(new Rangee([new Cellule(seul, prix is null ? 2.2 : 2.6, prix is not null)]));
+            rangees.Add(new Rangee([new Cellule(seul, prix is null ? 1.9 : 2.3, prix is not null)]));
         }
 
         return rangees;
@@ -392,7 +392,7 @@ public static class CompositionEtiquette
 
         var decalages = string.Create(
             System.Globalization.CultureInfo.GetCultureInfo("fr-FR"),
-            $"Côté : {reglages.DecalageHorizontalMm:0.#} mm   Haut : {reglages.DecalageVerticalMm:0.#} mm");
+            $"Gauche / droite : {reglages.DecalageHorizontalEffectifMm:0.#} mm");
 
         TexteEtiquette[] textes =
         [
