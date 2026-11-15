@@ -52,6 +52,12 @@ public interface IServiceImpressionEtiquettes
     /// </summary>
     Task ImprimerReglageAsync(ReglagesEtiquettes reglages);
 
+    /// <summary>
+    /// Essai du mode étiquettes (TSPL) : deux étiquettes encadrées si
+    /// l'imprimante le comprend, quelques lignes de texte sinon.
+    /// </summary>
+    Task EssayerModeEtiquettesAsync(ReglagesEtiquettes reglages);
+
     /// <summary>Imprime les étiquettes demandées et retourne leur nombre.</summary>
     /// <exception cref="ImpressionEtiquettesException">Imprimante absente, refus de Windows.</exception>
     /// <exception cref="EtiquetteImpossibleException">Un article ne tient pas sur l'étiquette.</exception>
@@ -175,13 +181,13 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
 
         var magasin = await Magasin().ConfigureAwait(true);
 
-        if (reglages.SurImprimanteDeTickets)
+        if (reglages.EnvoiDirect)
         {
             var images = aImprimer
                 .Select(d => Image(d.Article, magasin.NomMagasin, magasin.SymboleDevise, reglages, d.Nombre))
                 .ToList();
 
-            await EnvoyerSurTicketsAsync(images, reglages, "Étiquettes").ConfigureAwait(true);
+            await EnvoyerDirectementAsync(images, reglages, "Étiquettes").ConfigureAwait(true);
 
             return total;
         }
@@ -248,7 +254,7 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
             throw new ImpressionEtiquettesException("Choisissez d'abord l'imprimante d'étiquettes.");
         }
 
-        if (!reglages.SurImprimanteDeTickets)
+        if (!reglages.EnvoiDirect)
         {
             throw new ImpressionEtiquettesException(
                 "Le réglage ne concerne que les imprimantes de tickets : une imprimante d'étiquettes repère " +
@@ -256,8 +262,9 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
         }
 
         // Cinq étiquettes : un glissement d'une étiquette à l'autre — espace
-        // mal réglé — se voit nettement sur la cinquième.
-        var images = Enumerable.Range(1, NombreEtiquettesDeReglage)
+        // mal réglé — se voit nettement sur la cinquième. En mode étiquettes,
+        // rien ne glisse : trois suffisent.
+        var images = Enumerable.Range(1, reglages.EnModeEtiquettes ? 3 : NombreEtiquettesDeReglage)
             .Select(numero =>
             {
                 var mise = CompositionEtiquette.Reglage(reglages, numero, BandeEtiquettes.Resolution);
@@ -265,28 +272,54 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
             })
             .ToList();
 
-        await EnvoyerSurTicketsAsync(images, reglages, "Réglage des étiquettes").ConfigureAwait(true);
+        await EnvoyerDirectementAsync(images, reglages, "Réglage des étiquettes").ConfigureAwait(true);
+    }
+
+    public async Task EssayerModeEtiquettesAsync(ReglagesEtiquettes reglages)
+    {
+        reglages = reglages.Normaliser();
+
+        if (!reglages.EstConfiguree)
+        {
+            throw new ImpressionEtiquettesException("Choisissez d'abord l'imprimante d'étiquettes.");
+        }
+
+        var nomImprimante = reglages.NomImprimante!;
+        Refuser(nomImprimante);
+
+        _journal.LogInformation("Essai du mode étiquettes (TSPL) sur « {Imprimante} ».", nomImprimante);
+
+        await EnvoyerAsync(nomImprimante, "Essai du mode étiquettes", () => Tspl.Essai(reglages)).ConfigureAwait(true);
     }
 
     /// <summary>Nombre d'étiquettes d'une série de réglage.</summary>
     public const int NombreEtiquettesDeReglage = 5;
 
     /// <summary>
-    /// Envoi direct d'une série à une imprimante de tickets, comme les tickets
-    /// de caisse : une seule image, au pas exact des étiquettes.
+    /// Envoi direct d'une série, sans passer par le pilote : en commandes
+    /// TSPL en mode étiquettes, chaque étiquette calée par l'imprimante ;
+    /// sinon comme les tickets de caisse, en une seule image au pas exact des
+    /// étiquettes.
     /// </summary>
-    private async Task EnvoyerSurTicketsAsync(
+    private async Task EnvoyerDirectementAsync(
         IReadOnlyList<ImageEtiquette> images,
         ReglagesEtiquettes reglages,
         string nomDocument)
     {
         var nomImprimante = reglages.NomImprimante!;
+        Refuser(nomImprimante);
 
-        if (SpouleurWindows.EstVirtuelle(nomImprimante))
+        if (reglages.EnModeEtiquettes)
         {
-            throw new ImpressionEtiquettesException(
-                $"« {nomImprimante} » n'est pas une imprimante : elle fabrique un fichier. Choisissez " +
-                "l'imprimante dans la liste.");
+            _journal.LogInformation(
+                "{Document} : {Nombre} étiquette(s) de {Largeur} × {Hauteur} mm en TSPL, espace de {Espace} mm, " +
+                "vers « {Imprimante} ».",
+                nomDocument, images.Sum(i => i.Nombre), reglages.LargeurMm, reglages.HauteurMm, reglages.EspaceMm,
+                nomImprimante);
+
+            await EnvoyerAsync(nomImprimante, nomDocument, () => Tspl.Etiquettes(images, reglages)).ConfigureAwait(true);
+
+            return;
         }
 
         var (gris, largeur, hauteur) = BandeEtiquettes.Assembler(images, reglages);
@@ -297,13 +330,30 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
             nomDocument, images.Sum(i => i.Nombre), reglages.LargeurMm, reglages.HauteurMm,
             BandeEtiquettes.Pas(reglages), BandeEtiquettes.AvanceDeRecalage(reglages), largeur, nomImprimante);
 
+        await EnvoyerAsync(nomImprimante, nomDocument, () =>
+        {
+            var points = Monochrome.VersPoints(gris, largeur, hauteur);
+            return EscPos.Etiquettes(points, largeur, hauteur);
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Une imprimante virtuelle fabrique un fichier : rien n'en sortirait.</summary>
+    private static void Refuser(string nomImprimante)
+    {
+        if (SpouleurWindows.EstVirtuelle(nomImprimante))
+        {
+            throw new ImpressionEtiquettesException(
+                $"« {nomImprimante} » n'est pas une imprimante : elle fabrique un fichier. Choisissez " +
+                "l'imprimante dans la liste.");
+        }
+    }
+
+    /// <summary>Prépare le travail hors du fil de l'interface et l'envoie tel quel à l'imprimante.</summary>
+    private static async Task EnvoyerAsync(string nomImprimante, string nomDocument, Func<byte[]> travail)
+    {
         try
         {
-            await Task.Run(() =>
-            {
-                var points = Monochrome.VersPoints(gris, largeur, hauteur);
-                SpouleurWindows.EnvoyerBrut(nomImprimante, nomDocument, EscPos.Etiquettes(points, largeur, hauteur));
-            }).ConfigureAwait(true);
+            await Task.Run(() => SpouleurWindows.EnvoyerBrut(nomImprimante, nomDocument, travail())).ConfigureAwait(true);
         }
         catch (ImpressionTicketException erreur)
         {
@@ -357,7 +407,7 @@ public sealed class ServiceImpressionEtiquettes : IServiceImpressionEtiquettes
         // Une imprimante de tickets reçoit les étiquettes directement : son
         // pilote, et son papier, n'entrent pas en jeu.
         if (!reglages.EstConfiguree || PropositionImprimante.EstVirtuelle(reglages.NomImprimante)
-                                    || reglages.SurImprimanteDeTickets)
+                                    || reglages.EnvoiDirect)
         {
             return null;
         }

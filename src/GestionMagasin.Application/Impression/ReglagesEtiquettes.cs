@@ -19,7 +19,15 @@ public enum TypeImprimanteEtiquettes
     Tickets58,
 
     /// <summary>Imprimante de tickets de 80 mm garnie d'un rouleau d'étiquettes.</summary>
-    Tickets80
+    Tickets80,
+
+    /// <summary>
+    /// Imprimante « tickets et étiquettes » de 58 mm (617-R58P…) en mode
+    /// étiquettes : elle reçoit des commandes TSPL et repère elle-même chaque
+    /// étiquette par son espace, comme une imprimante d'étiquettes. Ni
+    /// recalage, ni glissement d'une étiquette à l'autre.
+    /// </summary>
+    ModeEtiquettes58
 }
 
 /// <summary>
@@ -131,6 +139,16 @@ public sealed record ReglagesEtiquettes
     /// </summary>
     private const double RemonteeConstatee = 8.0;
 
+    /// <summary>
+    /// En mode étiquettes, déplacement du contenu vers le haut (positif) ou le
+    /// bas, en millimètres : l'imprimante cale l'étiquette, il ne reste qu'à
+    /// corriger finement.
+    /// </summary>
+    public double DecalageModeEtiquettesMm { get; init; }
+
+    /// <summary>Plus grand déplacement du contenu en mode étiquettes.</summary>
+    public const double DecalageModeEtiquettesMaximal = 5.0;
+
     /// <summary>Déplacement du contenu appliqué : celui réglé, sinon celui d'office.</summary>
     [JsonIgnore]
     public double DecalageContenuEffectifMm =>
@@ -164,9 +182,24 @@ public sealed record ReglagesEtiquettes
     [JsonIgnore]
     public TypeImprimanteEtiquettes TypeEffectif => Type ?? Deviner(NomImprimante);
 
-    /// <summary>Vrai quand les étiquettes sortent d'une imprimante de tickets.</summary>
+    /// <summary>
+    /// Vrai quand les étiquettes sortent d'une imprimante de tickets qui ne les
+    /// voit pas : le logiciel compte lui-même l'avance du papier.
+    /// </summary>
     [JsonIgnore]
-    public bool SurImprimanteDeTickets => TypeEffectif != TypeImprimanteEtiquettes.Etiquettes;
+    public bool SurImprimanteDeTickets =>
+        TypeEffectif is TypeImprimanteEtiquettes.Tickets58 or TypeImprimanteEtiquettes.Tickets80;
+
+    /// <summary>Vrai quand l'imprimante repère les étiquettes et reçoit des commandes TSPL.</summary>
+    [JsonIgnore]
+    public bool EnModeEtiquettes => TypeEffectif == TypeImprimanteEtiquettes.ModeEtiquettes58;
+
+    /// <summary>
+    /// Vrai quand les étiquettes partent directement vers l'imprimante, sans
+    /// passer par son pilote : son format de papier n'entre pas en jeu.
+    /// </summary>
+    [JsonIgnore]
+    public bool EnvoiDirect => SurImprimanteDeTickets || EnModeEtiquettes;
 
     /// <summary>
     /// Sorte d'imprimante d'après son nom : « POS-58 R58P » est une imprimante
@@ -263,7 +296,9 @@ public sealed record ReglagesEtiquettes
             ? Borner(contenu, -DecalageContenuMaximal, DecalageContenuMaximal, 0)
             : null,
         DecalageContenuAppliqueMm = Borner(
-            DecalageContenuAppliqueMm, -DecalageContenuMaximal, DecalageContenuMaximal, 0)
+            DecalageContenuAppliqueMm, -DecalageContenuMaximal, DecalageContenuMaximal, 0),
+        DecalageModeEtiquettesMm = Borner(
+            DecalageModeEtiquettesMm, -DecalageModeEtiquettesMaximal, DecalageModeEtiquettesMaximal, 0)
     };
 
     /// <summary>Valeur au dixième de millimètre, dans ses bornes ; la valeur d'origine si elle est illisible.</summary>

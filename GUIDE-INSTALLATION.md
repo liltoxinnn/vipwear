@@ -279,6 +279,31 @@ envoie directement, chacune exactement à sa place sur le rouleau. Il la
 reconnaît à son nom (« Imprimante de tickets 58 mm » dans la fenêtre des
 étiquettes) ; ses options dans Windows n'ont pas à être touchées.
 
+#### D'abord : essayer le mode étiquettes
+
+Les imprimantes vendues « tickets et étiquettes » (comme la **617-R58P**)
+savent souvent repérer elles-mêmes l'espace entre deux étiquettes, si on
+leur parle comme à une imprimante d'étiquettes (commandes TSPL). Chaque
+étiquette est alors calée par l'imprimante : plus de réglage à la règle,
+plus rien ne glisse, même après avoir remis un rouleau.
+
+1. Dans la fenêtre des étiquettes, cliquez sur **Essayer le mode
+   étiquettes**.
+2. L'imprimante avance quelques étiquettes pour les mesurer, puis en sort
+   deux, « ESSAI 1 » et « ESSAI 2 », avec un cadre au bord de chacune :
+   répondez **Oui**. La sorte d'imprimante devient « Tickets et étiquettes
+   58 mm, mode étiquettes », retenue pour ce poste.
+3. Elle imprime plutôt quelques lignes de texte (« SIZE 48 mm… ») : elle ne
+   connaît pas ce mode. Répondez **Non**, et réglez la position à la règle
+   comme expliqué plus bas.
+
+En mode étiquettes, **Imprimer le réglage (3 étiquettes)** imprime un
+cadre qui doit suivre les bords ; s'il déborde, ◀ ▶ ▲ ▼ le déplacent d'un
+millimètre par appui. Après un changement de rouleau, cliquez de nouveau
+sur **Essayer le mode étiquettes** : l'imprimante remesure les étiquettes.
+
+#### Sinon : régler la position à la règle
+
 La position se règle **une seule fois**, dans la fenêtre des étiquettes ;
 elle est retenue :
 
