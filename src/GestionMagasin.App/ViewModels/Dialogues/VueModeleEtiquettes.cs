@@ -105,11 +105,6 @@ public partial class VueModeleEtiquettes : VueModeleBase
     /// <summary>Vrai pendant le chargement des réglages : le type retenu ne doit pas être redeviné.</summary>
     private bool _chargement;
 
-    /// <summary>
-    /// Déplacement du texte déjà obtenu en recalant le papier : l'impression
-    /// suivante ne recale que la différence avec le réglage affiché.
-    /// </summary>
-    private double _decalageApplique;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SurImprimanteDeTickets))]
@@ -244,7 +239,6 @@ public partial class VueModeleEtiquettes : VueModeleBase
         EspaceMm = reglages.EspaceMm;
         DecalageHorizontalMm = reglages.DecalageHorizontalEffectifMm;
         DecalageContenuMm = reglages.DecalageContenuEffectifMm;
-        _decalageApplique = reglages.DecalageContenuAppliqueMm;
 
         RemplirImprimantes(reglages.NomImprimante);
         ImprimanteChoisie = reglages.NomImprimante;
@@ -326,21 +320,21 @@ public partial class VueModeleEtiquettes : VueModeleBase
         Type = TypeChoisi,
         EspaceMm = EspaceMm,
         DecalageHorizontalMm = DecalageHorizontalMm,
-        DecalageContenuMm = DecalageContenuMm,
-        DecalageContenuAppliqueMm = _decalageApplique
+        DecalageContenuMm = DecalageContenuMm
     }.Normaliser();
 
     /// <summary>
-    /// Retient les réglages après une impression réussie : le déplacement du
-    /// texte est désormais obtenu, la prochaine impression ne recale rien.
+    /// Retient les réglages après une impression réussie : la correction du
+    /// texte est faite, le compteur revient à zéro et la prochaine impression
+    /// ne recale rien.
     /// </summary>
     private void RetenirApresImpression(ReglagesEtiquettes reglages)
     {
-        _decalageApplique = reglages.DecalageContenuEffectifMm;
+        DecalageContenuMm = 0;
 
         try
         {
-            _impression.Enregistrer(reglages with { DecalageContenuAppliqueMm = _decalageApplique });
+            _impression.Enregistrer(reglages with { DecalageContenuMm = 0 });
         }
         catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
         {
@@ -370,17 +364,14 @@ public partial class VueModeleEtiquettes : VueModeleBase
     {
         // Une autre imprimante choisie à la main : sa sorte est devinée à son
         // nom — « POS-58 R58P » est une imprimante de tickets de 58 mm — et
-        // elle reçoit le décalage d'office de cette sorte.
+        // elle repart sans correction en attente.
         if (!_chargement && value is not null)
         {
             TypeChoisi = ReglagesEtiquettes.Deviner(value);
 
             var parDefaut = new ReglagesEtiquettes { NomImprimante = value };
             DecalageHorizontalMm = parDefaut.DecalageHorizontalEffectifMm;
-            DecalageContenuMm = parDefaut.DecalageContenuEffectifMm;
-
-            // Autre imprimante, autre papier : rien n'y a encore été recalé.
-            _decalageApplique = 0;
+            DecalageContenuMm = 0;
         }
 
         _ = VerifierFormatAsync();

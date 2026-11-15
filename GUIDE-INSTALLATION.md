@@ -283,6 +283,15 @@ La 617-R58P du magasin, vendue « tickets et étiquettes », ne comprend pas
 les commandes des imprimantes d'étiquettes (essayées : elle les imprime en
 caractères au hasard) et ne repère pas l'espace entre deux étiquettes.
 
+**D'abord, caler le rouleau.** Le rouleau de 40 mm est plus étroit que le
+logement de 58 mm : libre, il glisse de côté et tourne en avançant, et
+l'impression sort de travers, plus à gauche ou plus à droite d'une
+étiquette à l'autre — aucun réglage du logiciel ne peut le rattraper.
+Calez-le **au milieu**, avec une cale d'environ 9 mm de chaque côté (carton
+plié, mousse, ou la cale livrée avec certaines imprimantes), pour qu'il
+tourne sans pouvoir glisser, et que les étiquettes sortent droites, au
+milieu de la fente.
+
 La position se règle **une seule fois**, dans la fenêtre des étiquettes ;
 elle est retenue :
 
@@ -294,6 +303,8 @@ elle est retenue :
     (Monter / descendre le texte).
   - « **▼2** » : il tombe 2 mm trop haut ; appuyez **2 fois sur ▼**.
   - « **0** » : rien à faire.
+  La correction est faite à l'impression suivante ; le compteur revient
+  alors à 0, prêt pour la prochaine lecture.
   Les traits sans nombre valent un millimètre (entre ▲4 et ▲6 : ▲5).
 - **Espace entre deux étiquettes** : 3,2 mm d'office. Les rouleaux de
   40 × 20 du magasin annoncent 3 mm, mais la POS-58 R58P avance d'environ

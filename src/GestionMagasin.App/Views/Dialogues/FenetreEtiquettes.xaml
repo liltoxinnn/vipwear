@@ -265,7 +265,7 @@
                                     Margin="0,4,0,6" />
 
                             <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap"
-                                       Text="Imprimez le réglage et lisez la règle, à gauche, au ras du bord haut de la 1re étiquette : « ▲6 », appuyez 6 fois sur ▲ ; « ▼2 », 2 fois sur ▼ ; « 0 », rien à faire. Le nombre change de la 1re à la 3e ? Il va vers ▲ : appuyez sur − à « Espace » ; vers ▼ : sur +. À l'impression suivante, le papier avance une fois pour se recaler (une étiquette peut rester vierge). Trop à droite : ◀." />
+                                       Text="Imprimez le réglage et lisez la règle, à gauche, au ras du bord haut de la 1re étiquette : « ▲6 », appuyez 6 fois sur ▲ ; « ▼2 », 2 fois sur ▼ ; « 0 », rien à faire. La correction est faite à l'impression suivante, puis le compteur revient à 0. Le nombre change de la 1re à la 3e ? Il va vers ▲ : appuyez sur − à « Espace » ; vers ▼ : sur +. À l'impression suivante, le papier avance une fois pour se recaler (une étiquette peut rester vierge). Trop à droite : ◀." />
                         </StackPanel>
 
 

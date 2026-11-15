@@ -92,33 +92,34 @@ public sealed record ReglagesEtiquettes
     public double? DecalageHorizontalMm { get; init; }
 
     /// <summary>
-    /// Imprimante de tickets : le texte de chaque étiquette remonte (positif)
-    /// ou descend (négatif) d'autant de millimètres. Rien tant qu'il n'a pas
-    /// été réglé : voir <see cref="DecalageContenuEffectifMm"/>.
+    /// Imprimante de tickets : de combien remonter (positif) ou descendre
+    /// (négatif) le texte à la prochaine impression, en millimètres — la
+    /// correction lue sur la règle du réglage. Rien quand il n'y a rien à
+    /// corriger.
     ///
     /// Le texte ne bouge pas dans l'étiquette : c'est le papier qui est
-    /// recalé, une fois, à l'impression qui suit un changement (voir
-    /// <see cref="DecalageContenuAppliqueMm"/>). Toutes les étiquettes
-    /// sortent ainsi pareilles, à la même taille et au même endroit.
+    /// recalé, une fois, au début de l'impression qui suit ; la correction
+    /// revient alors à zéro. Toutes les étiquettes sortent ainsi pareilles, à
+    /// la même taille et au même endroit.
+    ///
+    /// Les versions 5 à 7 retenaient ici un déplacement cumulé, et dans
+    /// <see cref="DecalageContenuAppliqueMm"/> la part déjà obtenue : seule
+    /// la différence restait à faire. Elle était bornée à ±12 mm, et une fois
+    /// la borne atteinte, plus moyen de monter le texte.
     /// </summary>
     public double? DecalageContenuMm { get; init; }
 
     /// <summary>
-    /// Déplacement du texte déjà obtenu en recalant le papier. Tant qu'il
-    /// diffère du réglage, l'impression suivante commence par avancer le
-    /// papier de la différence, une seule fois.
+    /// Ancienne part du déplacement déjà obtenue (versions 5 à 7) : relue,
+    /// elle est retirée de <see cref="DecalageContenuMm"/>, puis remise à zéro.
     /// </summary>
     public double DecalageContenuAppliqueMm { get; init; }
 
-    /// <summary>
-    /// Contenu remonté d'office sur une imprimante de tickets : sur la R58P du
-    /// magasin, l'impression tombait 3 mm trop bas, et les chiffres du code
-    /// sortaient de l'étiquette.
-    /// </summary>
-    public const double DecalageContenuTickets = 3.0;
+    /// <summary>Déplacement que les versions 5 et 6 appliquaient d'office sur une imprimante de tickets.</summary>
+    private const double AncienDecalageTickets = 3.0;
 
     /// <summary>
-    /// Plus grand déplacement du contenu, vers le haut ou vers le bas : un
+    /// Plus grande correction du texte, vers le haut ou vers le bas : un
     /// demi-pas. Au-delà, le même résultat s'obtient dans l'autre sens.
     /// </summary>
     public const double DecalageContenuMaximal = 12.0;
@@ -131,10 +132,9 @@ public sealed record ReglagesEtiquettes
     /// </summary>
     private const double RemonteeConstatee = 8.0;
 
-    /// <summary>Déplacement du contenu appliqué : celui réglé, sinon celui d'office.</summary>
+    /// <summary>Correction du texte à faire à la prochaine impression ; zéro s'il n'y en a pas.</summary>
     [JsonIgnore]
-    public double DecalageContenuEffectifMm =>
-        DecalageContenuMm ?? (SurImprimanteDeTickets ? DecalageContenuTickets : 0);
+    public double DecalageContenuEffectifMm => DecalageContenuMm ?? 0;
 
     /// <summary>
     /// Décalage appliqué : celui réglé, sinon aucun — l'étiquette au milieu de
@@ -236,13 +236,9 @@ public sealed record ReglagesEtiquettes
             // remontée soit entière.
             if (lus.Version is 5 or 6 && lus.SurImprimanteDeTickets)
             {
-                var voulu = lus.DecalageContenuEffectifMm + RemonteeConstatee;
-                var retenu = Math.Clamp(voulu, -DecalageContenuMaximal, DecalageContenuMaximal);
-
                 lus = lus with
                 {
-                    DecalageContenuMm = retenu,
-                    DecalageContenuAppliqueMm = lus.DecalageContenuAppliqueMm - (voulu - retenu)
+                    DecalageContenuMm = (lus.DecalageContenuMm ?? AncienDecalageTickets) + RemonteeConstatee
                 };
             }
 
@@ -256,21 +252,40 @@ public sealed record ReglagesEtiquettes
     }
 
     /// <summary>Ramène chaque valeur dans ce que le logiciel sait imprimer.</summary>
-    public ReglagesEtiquettes Normaliser() => this with
+    public ReglagesEtiquettes Normaliser()
     {
-        Version = VersionActuelle,
-        NomImprimante = string.IsNullOrWhiteSpace(NomImprimante) ? null : NomImprimante.Trim(),
-        LargeurMm = Math.Clamp(LargeurMm, DimensionMinimale, DimensionMaximale),
-        HauteurMm = Math.Clamp(HauteurMm, DimensionMinimale, DimensionMaximale),
-        Type = Type is { } type && Enum.IsDefined(type) ? type : null,
-        EspaceMm = Borner(EspaceMm, 0, 10, EspaceParDefaut),
-        DecalageHorizontalMm = DecalageHorizontalMm is { } horizontal ? Borner(horizontal, -20, 20, 0) : null,
-        DecalageContenuMm = DecalageContenuMm is { } contenu
-            ? Borner(contenu, -DecalageContenuMaximal, DecalageContenuMaximal, 0)
-            : null,
-        DecalageContenuAppliqueMm = Borner(
-            DecalageContenuAppliqueMm, -DecalageContenuMaximal, DecalageContenuMaximal, 0)
-    };
+        var hauteur = Math.Clamp(HauteurMm, DimensionMinimale, DimensionMaximale);
+        var espace = Borner(EspaceMm, 0, 10, EspaceParDefaut);
+
+        return this with
+        {
+            Version = VersionActuelle,
+            NomImprimante = string.IsNullOrWhiteSpace(NomImprimante) ? null : NomImprimante.Trim(),
+            LargeurMm = Math.Clamp(LargeurMm, DimensionMinimale, DimensionMaximale),
+            HauteurMm = hauteur,
+            Type = Type is { } type && Enum.IsDefined(type) ? type : null,
+            EspaceMm = espace,
+            DecalageHorizontalMm = DecalageHorizontalMm is { } horizontal ? Borner(horizontal, -20, 20, 0) : null,
+            DecalageContenuMm = DecalageContenuMm is null && DecalageContenuAppliqueMm == 0
+                ? null
+                : Correction((DecalageContenuMm ?? 0) - DecalageContenuAppliqueMm, hauteur + espace),
+            DecalageContenuAppliqueMm = 0
+        };
+    }
+
+    /// <summary>
+    /// Correction ramenée au plus court : monter de 15 mm sur un pas de 23,2
+    /// revient à descendre de 8,2. Au dixième de millimètre, dans ses bornes.
+    /// </summary>
+    private static double Correction(double mm, double pasMm)
+    {
+        if (!double.IsFinite(mm))
+        {
+            return 0;
+        }
+
+        return Borner(Math.IEEERemainder(mm, pasMm), -DecalageContenuMaximal, DecalageContenuMaximal, 0);
+    }
 
     /// <summary>Valeur au dixième de millimètre, dans ses bornes ; la valeur d'origine si elle est illisible.</summary>
     private static double Borner(double valeur, double minimum, double maximum, double origine) =>
