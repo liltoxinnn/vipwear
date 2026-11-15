@@ -79,13 +79,12 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
-    public void L_imprimante_du_magasin_parcourt_23_2_mm_d_une_etiquette_a_l_autre()
+    public void L_imprimante_du_magasin_parcourt_22_9_mm_d_une_etiquette_a_l_autre()
     {
-        // Rouleaux annoncés à 3 mm d'espace. Sur la R58P, à 3 mm chaque
-        // étiquette tombait un peu plus haut que la précédente, à 3,4 mm un
-        // peu plus bas.
-        Assert.Equal(3.2, new ReglagesEtiquettes().EspaceMm);
-        Assert.Equal(185, BandeEtiquettes.Pas(new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }));
+        // Mesuré à la règle des étiquettes de réglage : à 3,2 mm d'espace, le
+        // texte descendait de 0,3 mm par étiquette.
+        Assert.Equal(2.9, new ReglagesEtiquettes().EspaceMm);
+        Assert.Equal(183, BandeEtiquettes.Pas(new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }));
         Assert.Equal(PasMagasin, BandeEtiquettes.Pas(R58P));
     }
 
@@ -93,12 +92,13 @@ public class TestsEtiquettesSurTickets
     [InlineData(4, 2)]
     [InlineData(5, 3)]
     [InlineData(6, 3.4)]
-    public void Les_anciens_espaces_d_office_retenus_deviennent_3_2_mm(int version, double espace)
+    [InlineData(7, 3.2)]
+    public void Les_anciens_espaces_d_office_retenus_deviennent_2_9_mm(int version, double espace)
     {
         var anciens = ReglagesEtiquettes.DepuisJson(
             $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": {{espace.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }""");
 
-        Assert.Equal(3.2, anciens.EspaceMm);
+        Assert.Equal(2.9, anciens.EspaceMm);
 
         // Réglé depuis, même à 3 mm, il est gardé.
         Assert.Equal(3, ReglagesEtiquettes.DepuisJson((R58P with { EspaceMm = 3 }).VersJson()).EspaceMm);
@@ -379,39 +379,69 @@ public class TestsEtiquettesSurTickets
     public void La_regle_de_reglage_donne_la_correction_a_lire_au_bord_haut()
     {
         var reglage = CompositionEtiquette.Reglage(R58P, 1, BandeEtiquettes.Resolution);
+        var trait = Math.Max(2, BandeEtiquettes.Points(0.3));
 
-        // Centre vertical d'un nombre de la règle, en points.
-        int Centre(string texte)
+        TexteEtiquette Nombre(string texte) => Assert.Single(reglage.Textes, t => t.Texte == texte);
+
+        // Chaque nombre juste sous son trait : « 0 » en haut du pas — l'étiquette
+        // commence où il faut —, « ▼k » k mm plus bas — le texte est k mm trop
+        // haut —, « ▲k » k mm avant la fin du pas — l'étiquette commence dans
+        // le pas précédent, le texte est k mm trop bas.
+        Assert.Equal(0, Nombre("0").Haut);
+
+        for (var k = 1; k <= 11; k++)
         {
-            var nombre = Assert.Single(reglage.Textes, t => t.Texte == texte);
-            return nombre.Haut + nombre.Corps / 2;
+            Assert.Equal(BandeEtiquettes.Points(k), Nombre($"▼{k}").Haut);
+            Assert.Contains(reglage.Barres, b => b is { X: 0 } && b.Y == BandeEtiquettes.Points(k) && b.Hauteur == trait);
         }
 
-        // « 0 » en haut du pas : l'étiquette commence où il faut.
-        Assert.InRange(Centre("0"), 0, BandeEtiquettes.Points(1));
+        for (var k = 2; k <= 10; k++)
+        {
+            Assert.Equal(PasMagasin - BandeEtiquettes.Points(k), Nombre($"▲{k}").Haut);
+            Assert.Contains(reglage.Barres, b => b is { X: 0 } && b.Y == PasMagasin - BandeEtiquettes.Points(k) && b.Hauteur == trait);
+        }
 
-        // Étiquette commençant 2 mm plus bas : le texte est 2 mm trop haut.
-        Assert.InRange(Centre("▼2"), BandeEtiquettes.Points(2) - 3, BandeEtiquettes.Points(2) + 3);
+        // ▲1 remonte un peu pour tenir dans le pas ; ▲11 tomberait sur ▼11.
+        Assert.InRange(Nombre("▲1").Haut, PasMagasin - BandeEtiquettes.Points(1) - 6, PasMagasin - Nombre("▲1").Corps);
+        Assert.DoesNotContain(reglage.Textes, t => t.Texte is "▲11" or "▼12");
+        Assert.Equal(1 + 11 + 10, reglage.Barres.Count(b => b.X == 0 && b.Largeur < BandeEtiquettes.Points(3) && b.Hauteur == trait));
 
-        // Étiquette commençant 6 mm plus haut, dans le pas précédent : le
-        // texte est 6 mm trop bas.
-        Assert.InRange(Centre("▲6"), PasMagasin - BandeEtiquettes.Points(6) - 3, PasMagasin - BandeEtiquettes.Points(6) + 3);
+        // Deux colonnes : dans chacune, les chiffres ne se touchent pas (ils
+        // occupent, en Arial, de 18 à 92 % du corps sous le haut de leur
+        // ligne), et ils laissent la place aux textes.
+        var nombres = reglage.Textes.Where(t => t.X < BandeEtiquettes.Points(8)).ToList();
+        Assert.Equal(2, nombres.Select(n => n.X).Distinct().Count());
 
-        // Un nombre tous les deux millimètres, un trait par millimètre, et
-        // jusqu'au milieu du pas de chaque côté.
-        Assert.Contains(reglage.Textes, t => t.Texte == "▼10");
-        Assert.Contains(reglage.Textes, t => t.Texte == "▲10");
-        Assert.DoesNotContain(reglage.Textes, t => t.Texte is "▼3" or "▲3" or "▼12" or "▲12");
-        Assert.Equal(1 + 11 + 11, reglage.Barres.Count(b => b.X == 0 && b.Largeur < BandeEtiquettes.Points(3) && b.Hauteur < BandeEtiquettes.Points(1)));
+        foreach (var colonne in nombres.GroupBy(n => n.X))
+        {
+            var ordonnes = colonne.OrderBy(n => n.Haut).ToList();
+            Assert.All(ordonnes.Zip(ordonnes.Skip(1)), paire =>
+                Assert.True(paire.First.Haut + 0.92 * paire.First.Corps < paire.Second.Haut + 0.18 * paire.Second.Corps,
+                    $"{paire.First.Texte} et {paire.Second.Texte} se chevauchent"));
+        }
 
-        // Les chiffres ne se chevauchent pas (ils occupent, en Arial, de 18 à
-        // 92 % du corps sous le haut de leur ligne), et laissent la place aux
-        // textes.
-        var nombres = reglage.Textes.Where(t => t.X < BandeEtiquettes.Points(5)).OrderBy(t => t.Haut).ToList();
-        Assert.All(nombres.Zip(nombres.Skip(1)), paire =>
-            Assert.True(paire.First.Haut + 0.92 * paire.First.Corps < paire.Second.Haut + 0.18 * paire.Second.Corps,
-                $"{paire.First.Texte} et {paire.Second.Texte} se chevauchent"));
         Assert.All(nombres, n => Assert.True(n.X + n.Largeur <= reglage.Textes.Single(t => t.Texte == "RÉGLAGE 1").X));
+        Assert.Contains(reglage.Textes, t => t.Texte == "en haut de la n° 2");
+    }
+
+    [Fact]
+    public void Sur_une_imprimante_de_tickets_l_etiquette_garde_2_mm_de_blanc_en_haut_et_en_bas()
+    {
+        // L'impression peut tomber un millimètre trop haut ou trop bas : le
+        // code-barres et ses chiffres restent sur l'étiquette.
+        var article = new ArticleEtiquette("Jean slim", string.Empty, 2500m, "2000000000640");
+
+        foreach (var magasin in new[] { true, false })
+        {
+            var mise = CompositionEtiquette.Composer(
+                article, "VIP MEN'S STORE", "DA", R58P with { AfficherMagasin = magasin }, BandeEtiquettes.Resolution);
+            var marge = BandeEtiquettes.Points(2);
+
+            Assert.All(mise.Textes, t => Assert.InRange(t.Haut, marge, mise.Hauteur - marge - t.Corps));
+            Assert.All(mise.Barres, b => Assert.InRange(b.Y, marge, mise.Hauteur - marge - b.Hauteur));
+            Assert.True(mise.Barres.Min(b => b.Hauteur) >= BandeEtiquettes.Points(4.5));
+            Assert.Equal(magasin, mise.Textes.Any(t => t.Texte == "VIP MEN'S STORE"));
+        }
     }
 
     // ------------------------------------------------------------------

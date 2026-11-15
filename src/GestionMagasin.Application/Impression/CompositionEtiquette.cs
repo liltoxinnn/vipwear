@@ -81,6 +81,14 @@ public static class CompositionEtiquette
     private const double MargeMm = 1.0;
 
     /// <summary>
+    /// Marge du haut et du bas sur une imprimante de tickets. Elle ne voit
+    /// pas les étiquettes : d'une série à l'autre, l'impression peut tomber
+    /// un millimètre plus haut ou plus bas. Avec deux millimètres de blanc, le
+    /// code-barres et ses chiffres restent sur l'étiquette.
+    /// </summary>
+    private const double MargeVerticaleTicketsMm = 2.0;
+
+    /// <summary>
     /// Largeur maximale d'un module (la barre la plus fine). Au-delà, le code
     /// s'élargit sans se lire mieux, et prend la place du texte.
     /// </summary>
@@ -144,6 +152,7 @@ public static class CompositionEtiquette
         var largeur = Points(reglages.LargeurMm);
         var hauteur = Points(reglages.HauteurMm);
         var marge = Math.Max(2, Points(MargeMm));
+        var margeVerticale = reglages.SurImprimanteDeTickets ? Points(MargeVerticaleTicketsMm) : marge;
         var interieur = largeur - 2 * marge;
 
         // --- Code-barres : largeur des modules -----------------------------
@@ -198,7 +207,7 @@ public static class CompositionEtiquette
             int HauteurRangee(Rangee rangee) => rangee.Cellules.Max(c => HauteurLigne(Corps(c)));
 
             var corpsChiffres = Math.Max(Points(CorpsMinimalMm), Points(chiffresMm * echelle));
-            var barres = hauteur - 2 * marge - rangees.Sum(HauteurRangee) - espace - HauteurLigne(corpsChiffres);
+            var barres = hauteur - 2 * margeVerticale - rangees.Sum(HauteurRangee) - espace - HauteurLigne(corpsChiffres);
             var dernierEssai = (disposition, echelle, avecMagasin) == essais[^1];
 
             if (barres >= Points(BarresConfortablesMm) || (dernierEssai && barres >= Points(BarresMinimalesMm)))
@@ -220,7 +229,7 @@ public static class CompositionEtiquette
             int barres)
         {
             var hauteurBarres = Math.Min(barres, Points(BarresMaximalesMm));
-            var y = marge + (barres - hauteurBarres) / 2;
+            var y = margeVerticale + (barres - hauteurBarres) / 2;
             var ecart = Math.Max(2, Points(1));
 
             var textes = new List<TexteEtiquette>();
@@ -393,30 +402,36 @@ public static class CompositionEtiquette
         var textes = new List<TexteEtiquette>();
 
         // La règle. Si l'étiquette commence k mm au-dessus du haut du pas, le
-        // texte tombe k mm trop bas : « ▲ k », graduation à k mm de la fin du
-        // pas. S'il commence k mm plus bas, « ▼ k », à k mm du haut. Les deux
-        // moitiés se rejoignent au milieu du pas ; un millimètre par trait, un
-        // nombre tous les deux.
+        // texte tombe k mm trop bas : « ▲k », graduation à k mm de la fin du
+        // pas. S'il commence k mm plus bas, « ▼k », à k mm du haut. Les deux
+        // moitiés se rejoignent au milieu du pas.
+        //
+        // Un nombre par millimètre, chacun juste sous son trait, sur deux
+        // colonnes pour qu'ils ne se touchent pas : le premier nombre entier
+        // sous le bord haut de l'étiquette est la correction, à moins d'un
+        // millimètre près, sans rien interpoler. Le « ▲2 » lu à la place d'un
+        // « ▲5 », entre deux nombres de deux en deux, ne recalait presque rien.
         var corpsRegle = Points(1.5);
         var moitie = (int)Math.Floor(pasMm / 2);
+        var colonnes = new[] { Points(2.0), Points(5.6) };
+        var derniers = new[] { int.MinValue / 2, int.MinValue / 2 };
+        var dernier = int.MinValue / 2;
 
         void Graduer(int y, int valeur, string sens)
         {
-            if (y < 0 || y + trait > pas)
+            var colonne = valeur % 2;
+
+            if (y < 0 || y + trait > pas
+                      || y - derniers[colonne] < Points(1.9) || y - dernier < Points(0.9))
             {
                 return;
             }
 
-            var chiffree = valeur % 2 == 0;
-            barres.Add(new BarreEtiquette(0, y, Points(chiffree ? 2.2 : 1.2), trait));
-
-            if (chiffree)
-            {
-                var haut = Math.Clamp(y + trait / 2 - (int)Math.Round(corpsRegle * 0.55), 0, pas - corpsRegle);
-                textes.Add(new TexteEtiquette(
-                    valeur == 0 ? "0" : $"{sens}{valeur}", Points(2.6), haut, Points(6), corpsRegle, true,
-                    AlignementTexte.Gauche));
-            }
+            derniers[colonne] = dernier = y;
+            barres.Add(new BarreEtiquette(0, y, Points(1.6), trait));
+            textes.Add(new TexteEtiquette(
+                valeur == 0 ? "0" : $"{sens}{valeur}", colonnes[colonne], Math.Min(y, pas - corpsRegle),
+                Points(3.6), corpsRegle, true, AlignementTexte.Gauche));
         }
 
         Graduer(0, 0, "");
@@ -426,14 +441,14 @@ public static class CompositionEtiquette
             Graduer(Points(k), k, "▼");
         }
 
-        for (var k = 1; pasMm - k >= moitie + 1; k++)
+        for (var k = (int)Math.Floor(pasMm) - moitie; k >= 1; k--)
         {
             Graduer(pas - Points(k), k, "▲");
         }
 
         // Les textes, à droite de la règle.
-        var gauche = Points(9.5);
-        var interieur = largeur - gauche - Points(2.5);
+        var gauche = Points(10);
+        var interieur = largeur - gauche - Points(2);
         var corpsTitre = Points(2.4);
         var corps = Points(1.8);
         var ligne = (int)Math.Ceiling(corps * Interligne);
@@ -445,8 +460,8 @@ public static class CompositionEtiquette
             $"Côté {reglages.DecalageHorizontalEffectifMm:+0.#;-0.#;0} mm   Texte {reglages.DecalageContenuEffectifMm:+0.#;-0.#;0} mm");
 
         textes.Add(new TexteEtiquette($"RÉGLAGE {numero}", gauche, hautTextes, interieur, corpsTitre, true));
-        textes.Add(new TexteEtiquette("Lisez la règle", gauche, hautTextes + ligneTitre, interieur, corps, false));
-        textes.Add(new TexteEtiquette("au bord haut", gauche, hautTextes + ligneTitre + ligne, interieur, corps, false));
+        textes.Add(new TexteEtiquette("1er nombre entier", gauche, hautTextes + ligneTitre, interieur, corps, false));
+        textes.Add(new TexteEtiquette("en haut de la n° 2", gauche, hautTextes + ligneTitre + ligne, interieur, corps, false));
         textes.Add(new TexteEtiquette(decalages, gauche, hautTextes + ligneTitre + 2 * ligne, interieur, corps, false));
 
         return new MiseEnPageEtiquette(largeur, pas, FormatCodeBarres.Code128, 0, textes, barres);

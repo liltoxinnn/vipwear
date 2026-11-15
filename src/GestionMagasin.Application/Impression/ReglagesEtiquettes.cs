@@ -47,7 +47,7 @@ public sealed record ReglagesEtiquettes
     /// l'ancienne taille proposée d'office ; le magasin utilise des
     /// étiquettes de 40 × 20.
     /// </summary>
-    public const int VersionActuelle = 7;
+    public const int VersionActuelle = 8;
 
     /// <summary>Version du fichier relu ; zéro pour un fichier d'avant la numérotation.</summary>
     public int Version { get; init; }
@@ -148,15 +148,16 @@ public sealed record ReglagesEtiquettes
 
     /// <summary>
     /// Espace entre deux étiquettes, tel que l'imprimante le parcourt. Les
-    /// rouleaux de 40 × 20 du magasin annoncent 3 mm. Sur la R58P, réglée à
-    /// 3 mm, chaque étiquette tombait un peu plus haut que la précédente ;
-    /// réglée à 3,4 mm, un peu plus bas (0,3 mm par étiquette environ). Elle
-    /// parcourt donc à peu près 23,2 mm d'une étiquette à l'autre.
+    /// rouleaux de 40 × 20 du magasin ont 3 mm d'espace. Mesuré à la règle des
+    /// étiquettes de réglage, sur la 617-R58P réglée à 3,2 mm, le texte
+    /// descendait de 0,3 mm par étiquette — de 0,4 mm à 3,4 mm : elle
+    /// parcourt un peu moins de 23 mm d'une étiquette à l'autre. À 3,2 mm,
+    /// une correction de 2 mm était entièrement mangée en cinq étiquettes.
     /// </summary>
-    public const double EspaceParDefaut = 3.2;
+    public const double EspaceParDefaut = 2.9;
 
     /// <summary>Espaces d'office des versions précédentes, retenus sans avoir été choisis.</summary>
-    private static readonly double[] AnciensEspaces = [2.0, 3.0, 3.4];
+    private static readonly double[] AnciensEspaces = [2.0, 3.0, 3.2, 3.4];
 
 
 
@@ -222,9 +223,9 @@ public sealed record ReglagesEtiquettes
                 lus = lus with { HauteurMm = HauteurParDefaut };
             }
 
-            // 2 mm, 3 mm, puis 3,4 mm, étaient les espaces d'office des
+            // 2 mm, 3 mm, 3,4 mm puis 3,2 mm étaient les espaces d'office des
             // versions précédentes, retenus sans avoir été choisis.
-            if (lus.Version < 7 && AnciensEspaces.Any(ancien => Math.Abs(lus.EspaceMm - ancien) < 0.05))
+            if (lus.Version < 8 && AnciensEspaces.Any(ancien => Math.Abs(lus.EspaceMm - ancien) < 0.05))
             {
                 lus = lus with { EspaceMm = EspaceParDefaut };
             }

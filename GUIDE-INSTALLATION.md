@@ -296,27 +296,30 @@ La position se règle **une seule fois**, dans la fenêtre des étiquettes ;
 elle est retenue :
 
 - **Imprimer le réglage (3 étiquettes)** imprime sur chaque étiquette un
-  cadre et, le long du bord gauche, une **règle graduée en millimètres**.
-  Lisez le nombre de la règle **au ras du bord haut** de la première
-  étiquette : c'est la correction à faire.
+  cadre et, le long du bord gauche, une **règle graduée en millimètres**,
+  un nombre par millimètre. Sur l'étiquette **RÉGLAGE 2**, lisez le
+  **premier nombre entier tout en haut**, à gauche : c'est la correction à
+  faire. (Sur la première, le haut de la règle n'est pas imprimé quand le
+  texte tombe trop bas : lisez toujours la n° 2.)
   - « **▲6** » : le texte tombe 6 mm trop bas ; appuyez **6 fois sur ▲**
     (Monter / descendre le texte).
   - « **▼2** » : il tombe 2 mm trop haut ; appuyez **2 fois sur ▼**.
   - « **0** » : rien à faire.
   La correction est faite à l'impression suivante ; le compteur revient
   alors à 0, prêt pour la prochaine lecture.
-  Les traits sans nombre valent un millimètre (entre ▲4 et ▲6 : ▲5).
-- **Espace entre deux étiquettes** : 3,2 mm d'office. Les rouleaux de
-  40 × 20 du magasin annoncent 3 mm, mais la POS-58 R58P avance d'environ
-  23,2 mm d'une étiquette à l'autre (à 3 mm, chaque étiquette tombait un
-  peu plus haut que la précédente ; à 3,4 mm, un peu plus bas). Si le
-  nombre lu au bord haut change d'une étiquette de réglage à l'autre : il
-  va vers ▲ (▲4, ▲5, ▲6…), appuyez sur **−** ; vers ▼, sur **+** — un appui
-  par dixième de millimètre d'écart d'une étiquette à la suivante.
-- À l'impression qui suit un changement de ▲ ▼, le papier avance une fois
-  pour se recaler (une étiquette peut rester vierge) ; ensuite, toutes les
-  étiquettes sortent pareilles, au même endroit. Réimprimez le réglage : il
-  doit lire « 0 » sur les trois.
+- **Espace entre deux étiquettes** : 2,9 mm d'office. Les rouleaux de
+  40 × 20 du magasin ont 3 mm d'espace, mais la 617-R58P avance un peu
+  moins de 23 mm d'une étiquette à l'autre : mesuré à la règle, à 3,2 mm le
+  texte descendait de 0,3 mm par étiquette, assez pour annuler une
+  correction de 2 mm en cinq étiquettes. Si, sur de longues séries, le
+  texte descend peu à peu, appuyez sur **−** ; s'il monte, sur **+**.
+- À l'impression qui suit un appui sur ▲, le papier avance une fois pour
+  se recaler : **une étiquette reste blanche, c'est normal**. Ensuite,
+  toutes les étiquettes sortent pareilles, au même endroit. Réimprimez le
+  réglage : la n° 2 doit lire « 0 ».
+- Sur cette imprimante, les étiquettes gardent 2 mm de blanc en haut et en
+  bas : si l'impression tombe un millimètre trop haut ou trop bas, le
+  code-barres et ses chiffres restent sur l'étiquette.
 - **Gauche / droite** (◀ ▶) : l'étiquette part au milieu de la tête. Le
   rouleau de 40 mm n'a pas de place fixe dans une imprimante de 58 mm :
   calez-le toujours de la même façon (au milieu), sinon refaites ce réglage.
