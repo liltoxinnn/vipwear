@@ -265,7 +265,7 @@
                                     Margin="0,4,0,6" />
 
                             <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap"
-                                       Text="Imprimez le réglage. Sur l'étiquette RÉGLAGE 2, lisez à gauche le premier nombre entier tout en haut : « ▲6 », appuyez 6 fois sur ▲ ; « ▼2 », 2 fois sur ▼ ; « 0 », rien à faire. À l'impression suivante, le papier avance une fois pour se recaler — une étiquette reste blanche, c'est normal —, puis le compteur revient à 0. Réimprimez le réglage : il doit lire « 0 ». Trop à droite : ◀." />
+                                       Text="Imprimez le réglage. Sur l'étiquette RÉGLAGE 2, lisez à gauche le premier nombre entier tout en haut : « ▲6 », appuyez 6 fois sur ▲ ; « ▼2 », 2 fois sur ▼ ; « 0 », rien à faire. À l'impression suivante, le papier avance une fois pour se recaler — une étiquette reste blanche, c'est normal. Réimprimez le réglage : il doit lire « 0 ». Trop à droite : ◀. Les réglages sont retenus pour ce poste dès qu'ils changent, même sans imprimer." />
                         </StackPanel>
 
 

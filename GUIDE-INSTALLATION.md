@@ -305,14 +305,15 @@ elle est retenue :
     (Monter / descendre le texte).
   - « **▼2** » : il tombe 2 mm trop haut ; appuyez **2 fois sur ▼**.
   - « **0** » : rien à faire.
-  La correction est faite à l'impression suivante ; le compteur revient
-  alors à 0, prêt pour la prochaine lecture.
-- **Espace entre deux étiquettes** : 2,9 mm d'office. Les rouleaux de
-  40 × 20 du magasin ont 3 mm d'espace, mais la 617-R58P avance un peu
-  moins de 23 mm d'une étiquette à l'autre : mesuré à la règle, à 3,2 mm le
-  texte descendait de 0,3 mm par étiquette, assez pour annuler une
-  correction de 2 mm en cinq étiquettes. Si, sur de longues séries, le
-  texte descend peu à peu, appuyez sur **−** ; s'il monte, sur **+**.
+  La correction est faite à l'impression suivante. Le réglage reste
+  affiché et retenu : inutile d'y revenir tant que le papier ne bouge pas.
+- **Espace entre deux étiquettes** : 2,8 mm d'office, la valeur retenue
+  par le magasin sur sa 617-R58P. Si, sur une longue série, le texte
+  descend peu à peu d'une étiquette à l'autre, appuyez sur **−** ; s'il
+  monte peu à peu, sur **+**. Pour une série simplement trop haute ou trop
+  basse, c'est ▲ ▼ qu'il faut utiliser.
+- **Tous ces réglages sont retenus pour ce poste dès qu'ils changent**,
+  même sans imprimer, et les mises à jour du logiciel les gardent.
 - À l'impression qui suit un appui sur ▲, le papier avance une fois pour
   se recaler : **une étiquette reste blanche, c'est normal**. Ensuite,
   toutes les étiquettes sortent pareilles, au même endroit. Réimprimez le

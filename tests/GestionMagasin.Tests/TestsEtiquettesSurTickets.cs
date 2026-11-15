@@ -79,12 +79,11 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
-    public void L_imprimante_du_magasin_parcourt_22_9_mm_d_une_etiquette_a_l_autre()
+    public void Un_nouveau_poste_part_de_l_espace_retenu_par_le_magasin()
     {
-        // Mesuré à la règle des étiquettes de réglage : à 3,2 mm d'espace, le
-        // texte descendait de 0,3 mm par étiquette.
-        Assert.Equal(2.9, new ReglagesEtiquettes().EspaceMm);
-        Assert.Equal(183, BandeEtiquettes.Pas(new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }));
+        // 2,8 mm : la valeur réglée par le magasin sur sa 617-R58P.
+        Assert.Equal(2.8, new ReglagesEtiquettes().EspaceMm);
+        Assert.Equal(182, BandeEtiquettes.Pas(new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }));
         Assert.Equal(PasMagasin, BandeEtiquettes.Pas(R58P));
     }
 
@@ -93,12 +92,17 @@ public class TestsEtiquettesSurTickets
     [InlineData(5, 3)]
     [InlineData(6, 3.4)]
     [InlineData(7, 3.2)]
-    public void Les_anciens_espaces_d_office_retenus_deviennent_2_9_mm(int version, double espace)
+    [InlineData(8, 2.9)]
+    public void Les_anciens_espaces_imposes_d_office_deviennent_celui_du_magasin(int version, double espace)
     {
         var anciens = ReglagesEtiquettes.DepuisJson(
             $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": {{espace.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }""");
 
-        Assert.Equal(2.9, anciens.EspaceMm);
+        Assert.Equal(2.8, anciens.EspaceMm);
+
+        // Un espace choisi sous la version 8 est gardé.
+        Assert.Equal(3.0, ReglagesEtiquettes.DepuisJson(
+            """{ "Version": 8, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": 3 }""").EspaceMm);
 
         // Réglé depuis, même à 3 mm, il est gardé.
         Assert.Equal(3, ReglagesEtiquettes.DepuisJson((R58P with { EspaceMm = 3 }).VersJson()).EspaceMm);
@@ -114,18 +118,19 @@ public class TestsEtiquettesSurTickets
         var lus = ReglagesEtiquettes.DepuisJson(
             $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": 3.2, "DecalageContenuAppliqueMm": 3 }""");
 
-        Assert.Equal(8, lus.DecalageContenuEffectifMm);
-        Assert.Equal(0, lus.DecalageContenuAppliqueMm);
+        Assert.Equal(11, lus.DecalageContenuEffectifMm);
+        Assert.Equal(3, lus.DecalageContenuAppliqueMm);
         Assert.Equal(BandeEtiquettes.Pas(lus) - BandeEtiquettes.Points(8), BandeEtiquettes.AvanceDeRecalage(lus));
 
         // Une fois enregistré, il n'est plus touché.
-        Assert.Equal(8, ReglagesEtiquettes.DepuisJson(lus.VersJson()).DecalageContenuEffectifMm);
+        Assert.Equal(11, ReglagesEtiquettes.DepuisJson(lus.VersJson()).DecalageContenuEffectifMm);
 
         // Déplacement réglé à la main, déjà obtenu : la remontée reste de 8 mm.
         var hauts = ReglagesEtiquettes.DepuisJson(
             $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "DecalageContenuMm": 6, "DecalageContenuAppliqueMm": 6 }""");
 
-        Assert.Equal(8, hauts.DecalageContenuEffectifMm);
+        Assert.Equal(14, hauts.DecalageContenuEffectifMm);
+        Assert.Equal(BandeEtiquettes.Pas(hauts) - BandeEtiquettes.Points(8), BandeEtiquettes.AvanceDeRecalage(hauts));
     }
 
     [Fact]
@@ -141,8 +146,8 @@ public class TestsEtiquettesSurTickets
         Assert.Equal("POS-58 R58P", lus.NomImprimante);
         Assert.Equal(3.3, lus.EspaceMm);
         Assert.Equal(1, lus.DecalageHorizontalMm);
-        Assert.Equal(4, lus.DecalageContenuEffectifMm);
-        Assert.Equal(0, lus.DecalageContenuAppliqueMm);
+        Assert.Equal(6, lus.DecalageContenuEffectifMm);
+        Assert.Equal(2, lus.DecalageContenuAppliqueMm);
     }
 
     [Fact]
@@ -470,33 +475,43 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
-    public void La_correction_du_texte_est_retenue_et_ramenee_au_plus_court()
+    public void Le_deplacement_du_texte_reste_retenu_tel_que_regle()
     {
-        var relus = ReglagesEtiquettes.DepuisJson((R58P with { DecalageContenuMm = 4 }).VersJson());
+        // Le magasin règle ▲4 : relu, il affiche toujours ▲4, imprimé ou non.
+        var regle = R58P with { DecalageContenuMm = 4, DecalageContenuAppliqueMm = 0 };
+        var relu = ReglagesEtiquettes.DepuisJson(regle.VersJson());
 
-        Assert.Equal(4, relus.DecalageContenuEffectifMm);
+        Assert.Equal(4, relu.DecalageContenuEffectifMm);
+        Assert.Equal(0, relu.DecalageContenuAppliqueMm);
+        Assert.Equal(PasMagasin - BandeEtiquettes.Points(4), BandeEtiquettes.AvanceDeRecalage(relu));
 
-        // Pas de 23 mm : monter de 25 revient à monter de 2, monter de 15 à
-        // descendre de 8. Plus de borne qui bloque ▲.
-        Assert.Equal(2, (R58P with { DecalageContenuMm = 25 }).Normaliser().DecalageContenuMm);
-        Assert.Equal(-8, (R58P with { DecalageContenuMm = 15 }).Normaliser().DecalageContenuMm);
-        Assert.Equal(
-            BandeEtiquettes.AvanceDeRecalage(R58P with { DecalageContenuMm = 15 }),
-            BandeEtiquettes.AvanceDeRecalage(R58P with { DecalageContenuMm = -8 }));
+        // Une fois imprimé, il est obtenu : toujours affiché, plus rien à recaler.
+        var imprime = ReglagesEtiquettes.DepuisJson((relu with { DecalageContenuAppliqueMm = 4 }).VersJson());
+
+        Assert.Equal(4, imprime.DecalageContenuEffectifMm);
+        Assert.Equal(0, BandeEtiquettes.AvanceDeRecalage(imprime));
     }
 
     [Fact]
-    public void Un_ancien_deplacement_bloque_a_12_mm_redevient_une_correction_nulle()
+    public void Monter_le_texte_ne_se_bloque_plus_a_12_mm()
     {
-        // Version 7 : déplacement cumulé de +12 mm, la borne, déjà obtenu. Le
-        // compteur affichait +12 et ▲ ne répondait plus.
+        // Version 7 : +12 mm réglés et obtenus, la borne d'alors ; ▲ ne
+        // répondait plus. Le réglage est gardé, et peut encore monter.
         var lus = ReglagesEtiquettes.DepuisJson(
-            """{ "Version": 7, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": 3.2, "DecalageContenuMm": 12, "DecalageContenuAppliqueMm": 12 }""");
+            """{ "Version": 7, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": 3, "DecalageContenuMm": 12, "DecalageContenuAppliqueMm": 12 }""");
 
-        Assert.Equal(0, lus.DecalageContenuEffectifMm);
+        Assert.Equal(12, lus.DecalageContenuEffectifMm);
         Assert.Equal(0, BandeEtiquettes.AvanceDeRecalage(lus));
-        Assert.Equal(BandeEtiquettes.Pas(lus) - BandeEtiquettes.Points(3),
-            BandeEtiquettes.AvanceDeRecalage(lus with { DecalageContenuMm = 3 }));
+
+        var monte = (lus with { DecalageContenuMm = 15 }).Normaliser();
+        Assert.Equal(15, monte.DecalageContenuMm);
+        Assert.Equal(BandeEtiquettes.Pas(monte) - BandeEtiquettes.Points(3), BandeEtiquettes.AvanceDeRecalage(monte));
+
+        // Seul l'écart compte, ramené au pas : monter de 25 revient à monter de 2.
+        Assert.Equal(
+            BandeEtiquettes.AvanceDeRecalage(R58P with { DecalageContenuMm = 2 }),
+            BandeEtiquettes.AvanceDeRecalage(R58P with { DecalageContenuMm = 25 }));
+        Assert.Equal(40, (R58P with { DecalageContenuMm = 90 }).Normaliser().DecalageContenuMm);
     }
 
     [Fact]

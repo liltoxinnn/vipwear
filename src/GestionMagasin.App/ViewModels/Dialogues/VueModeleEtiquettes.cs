@@ -102,8 +102,17 @@ public partial class VueModeleEtiquettes : VueModeleBase
         new(TypeImprimanteEtiquettes.Tickets80, "Imprimante de tickets 80 mm")
     ];
 
-    /// <summary>Vrai pendant le chargement des réglages : le type retenu ne doit pas être redeviné.</summary>
+    /// <summary>
+    /// Vrai pendant le chargement des réglages : le type retenu ne doit pas
+    /// être redeviné, ni les réglages réenregistrés.
+    /// </summary>
     private bool _chargement;
+
+    /// <summary>
+    /// Déplacement du texte déjà obtenu en recalant le papier : l'impression
+    /// suivante ne recale que la différence avec le réglage affiché.
+    /// </summary>
+    private double _decalageApplique;
 
 
     [ObservableProperty]
@@ -239,6 +248,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
         EspaceMm = reglages.EspaceMm;
         DecalageHorizontalMm = reglages.DecalageHorizontalEffectifMm;
         DecalageContenuMm = reglages.DecalageContenuEffectifMm;
+        _decalageApplique = reglages.DecalageContenuAppliqueMm;
 
         RemplirImprimantes(reglages.NomImprimante);
         ImprimanteChoisie = reglages.NomImprimante;
@@ -320,21 +330,46 @@ public partial class VueModeleEtiquettes : VueModeleBase
         Type = TypeChoisi,
         EspaceMm = EspaceMm,
         DecalageHorizontalMm = DecalageHorizontalMm,
-        DecalageContenuMm = DecalageContenuMm
+        DecalageContenuMm = DecalageContenuMm,
+        DecalageContenuAppliqueMm = _decalageApplique
     }.Normaliser();
 
     /// <summary>
-    /// Retient les réglages après une impression réussie : la correction du
-    /// texte est faite, le compteur revient à zéro et la prochaine impression
-    /// ne recale rien.
+    /// Retient les réglages affichés dès qu'ils changent, imprimés ou non :
+    /// rouvrir la fenêtre, ou le logiciel, les retrouve tels quels. Rien
+    /// pendant le chargement, ni sans imprimante choisie.
+    /// </summary>
+    private void RetenirReglages()
+    {
+        if (_chargement || ImprimanteChoisie is null)
+        {
+            return;
+        }
+
+        Enregistrer(ReglagesSaisis());
+    }
+
+    /// <summary>
+    /// Retient les réglages après une impression réussie : le déplacement du
+    /// texte est désormais obtenu, la prochaine impression ne recale rien. Le
+    /// réglage, lui, reste affiché et retenu tel quel.
     /// </summary>
     private void RetenirApresImpression(ReglagesEtiquettes reglages)
     {
-        DecalageContenuMm = 0;
+        // Seule une imprimante de tickets a recalé le papier.
+        if (reglages.SurImprimanteDeTickets)
+        {
+            _decalageApplique = reglages.DecalageContenuEffectifMm;
+        }
 
+        Enregistrer(reglages with { DecalageContenuAppliqueMm = _decalageApplique });
+    }
+
+    private void Enregistrer(ReglagesEtiquettes reglages)
+    {
         try
         {
-            _impression.Enregistrer(reglages with { DecalageContenuMm = 0 });
+            _impression.Enregistrer(reglages);
         }
         catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
         {
@@ -352,13 +387,21 @@ public partial class VueModeleEtiquettes : VueModeleBase
     {
         _ = ActualiserApercuAsync();
         _ = VerifierFormatAsync();
+        RetenirReglages();
     }
 
     partial void OnHauteurMmChanged(int value)
     {
         _ = ActualiserApercuAsync();
         _ = VerifierFormatAsync();
+        RetenirReglages();
     }
+
+    partial void OnEspaceMmChanged(double value) => RetenirReglages();
+
+    partial void OnDecalageHorizontalMmChanged(double value) => RetenirReglages();
+
+    partial void OnDecalageContenuMmChanged(double value) => RetenirReglages();
 
     partial void OnImprimanteChoisieChanged(string? value)
     {
@@ -369,12 +412,16 @@ public partial class VueModeleEtiquettes : VueModeleBase
         {
             TypeChoisi = ReglagesEtiquettes.Deviner(value);
 
+            // Autre imprimante, autre papier : rien n'y a encore été recalé.
+            _decalageApplique = 0;
+
             var parDefaut = new ReglagesEtiquettes { NomImprimante = value };
             DecalageHorizontalMm = parDefaut.DecalageHorizontalEffectifMm;
             DecalageContenuMm = 0;
         }
 
         _ = VerifierFormatAsync();
+        RetenirReglages();
     }
 
     /// <summary>
@@ -404,13 +451,29 @@ public partial class VueModeleEtiquettes : VueModeleBase
         }
     }
 
-    partial void OnAfficherPrixChanged(bool value) => _ = ActualiserApercuAsync();
+    partial void OnAfficherPrixChanged(bool value)
+    {
+        _ = ActualiserApercuAsync();
+        RetenirReglages();
+    }
 
-    partial void OnAfficherMagasinChanged(bool value) => _ = ActualiserApercuAsync();
+    partial void OnAfficherMagasinChanged(bool value)
+    {
+        _ = ActualiserApercuAsync();
+        RetenirReglages();
+    }
 
-    partial void OnAfficherDetailChanged(bool value) => _ = ActualiserApercuAsync();
+    partial void OnAfficherDetailChanged(bool value)
+    {
+        _ = ActualiserApercuAsync();
+        RetenirReglages();
+    }
 
-    partial void OnTypeChoisiChanged(TypeImprimanteEtiquettes value) => _ = VerifierFormatAsync();
+    partial void OnTypeChoisiChanged(TypeImprimanteEtiquettes value)
+    {
+        _ = VerifierFormatAsync();
+        RetenirReglages();
+    }
 
     /// <summary>
     /// Redessine l'étiquette de l'article sélectionné. Une étiquette
