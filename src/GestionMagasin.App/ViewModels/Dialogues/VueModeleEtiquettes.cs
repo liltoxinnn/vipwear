@@ -99,8 +99,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
     [
         new(TypeImprimanteEtiquettes.Etiquettes, "Imprimante d'étiquettes"),
         new(TypeImprimanteEtiquettes.Tickets58, "Imprimante de tickets 58 mm"),
-        new(TypeImprimanteEtiquettes.Tickets80, "Imprimante de tickets 80 mm"),
-        new(TypeImprimanteEtiquettes.ModeEtiquettes58, "Tickets et étiquettes 58 mm, mode étiquettes")
+        new(TypeImprimanteEtiquettes.Tickets80, "Imprimante de tickets 80 mm")
     ];
 
     /// <summary>Vrai pendant le chargement des réglages : le type retenu ne doit pas être redeviné.</summary>
@@ -114,31 +113,11 @@ public partial class VueModeleEtiquettes : VueModeleBase
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SurImprimanteDeTickets))]
-    [NotifyPropertyChangedFor(nameof(EnModeEtiquettes))]
     [NotifyPropertyChangedFor(nameof(EtatImprimante))]
     private TypeImprimanteEtiquettes _typeChoisi;
 
-    /// <summary>
-    /// Vrai quand les étiquettes sortent d'une imprimante de tickets qui ne les
-    /// voit pas : la position se règle à la règle.
-    /// </summary>
-    public bool SurImprimanteDeTickets =>
-        TypeChoisi is TypeImprimanteEtiquettes.Tickets58 or TypeImprimanteEtiquettes.Tickets80;
-
-    /// <summary>Vrai quand l'imprimante cale elle-même les étiquettes (TSPL) : seul un réglage fin reste.</summary>
-    public bool EnModeEtiquettes => TypeChoisi == TypeImprimanteEtiquettes.ModeEtiquettes58;
-
-    /// <summary>En mode étiquettes, déplacement fin du contenu : vers le haut (positif) ou le bas.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LibelleDecalageModeEtiquettes))]
-    private double _decalageModeEtiquettesMm;
-
-    public string LibelleDecalageModeEtiquettes => DecalageModeEtiquettesMm switch
-    {
-        > 0 => "▲ " + Millimetres(DecalageModeEtiquettesMm),
-        < 0 => "▼ " + Millimetres(-DecalageModeEtiquettesMm),
-        _ => Millimetres(0)
-    };
+    /// <summary>Vrai quand les étiquettes sortent d'une imprimante de tickets : les réglages de position s'affichent.</summary>
+    public bool SurImprimanteDeTickets => TypeChoisi != TypeImprimanteEtiquettes.Etiquettes;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(LibelleEspace))]
@@ -227,10 +206,6 @@ public partial class VueModeleEtiquettes : VueModeleBase
         ? "Windows ne signale aucune imprimante. Installez le pilote de l'imprimante d'étiquettes, puis appuyez sur Actualiser."
         : ImprimanteChoisie is null
             ? "Choisissez l'imprimante d'étiquettes. Le choix est retenu pour ce poste."
-            : EnModeEtiquettes
-                ? "L'imprimante repère elle-même l'espace entre deux étiquettes : chacune est calée au bord, " +
-                  "quel que soit l'endroit où le papier s'était arrêté. Après un changement de rouleau, appuyez " +
-                  "sur « Essayer le mode étiquettes » : l'imprimante remesure les étiquettes."
             : SurImprimanteDeTickets
                 ? "Les étiquettes partent directement, au pas exact du rouleau, sans blanc avant la première. " +
                   "Une imprimante de tickets ne voit pas les étiquettes : si le texte tombe trop haut ou trop " +
@@ -270,7 +245,6 @@ public partial class VueModeleEtiquettes : VueModeleBase
         DecalageHorizontalMm = reglages.DecalageHorizontalEffectifMm;
         DecalageContenuMm = reglages.DecalageContenuEffectifMm;
         _decalageApplique = reglages.DecalageContenuAppliqueMm;
-        DecalageModeEtiquettesMm = reglages.DecalageModeEtiquettesMm;
 
         RemplirImprimantes(reglages.NomImprimante);
         ImprimanteChoisie = reglages.NomImprimante;
@@ -353,8 +327,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
         EspaceMm = EspaceMm,
         DecalageHorizontalMm = DecalageHorizontalMm,
         DecalageContenuMm = DecalageContenuMm,
-        DecalageContenuAppliqueMm = _decalageApplique,
-        DecalageModeEtiquettesMm = DecalageModeEtiquettesMm
+        DecalageContenuAppliqueMm = _decalageApplique
     }.Normaliser();
 
     /// <summary>
@@ -363,11 +336,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
     /// </summary>
     private void RetenirApresImpression(ReglagesEtiquettes reglages)
     {
-        // Seule une imprimante de tickets a recalé le papier.
-        if (reglages.SurImprimanteDeTickets)
-        {
-            _decalageApplique = reglages.DecalageContenuEffectifMm;
-        }
+        _decalageApplique = reglages.DecalageContenuEffectifMm;
 
         try
         {
@@ -450,11 +419,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
 
     partial void OnAfficherDetailChanged(bool value) => _ = ActualiserApercuAsync();
 
-    partial void OnTypeChoisiChanged(TypeImprimanteEtiquettes value)
-    {
-        _ = VerifierFormatAsync();
-        _ = ActualiserApercuAsync();
-    }
+    partial void OnTypeChoisiChanged(TypeImprimanteEtiquettes value) => _ = VerifierFormatAsync();
 
     /// <summary>
     /// Redessine l'étiquette de l'article sélectionné. Une étiquette
@@ -532,20 +497,6 @@ public partial class VueModeleEtiquettes : VueModeleBase
             DecalageContenuMm - PasDecalage, -ReglagesEtiquettes.DecalageContenuMaximal,
             ReglagesEtiquettes.DecalageContenuMaximal);
 
-    /// <summary>En mode étiquettes, le contenu remonte d'un millimètre.</summary>
-    [RelayCommand]
-    private void MonterModeEtiquettes() =>
-        DecalageModeEtiquettesMm = Borne(
-            DecalageModeEtiquettesMm + PasDecalage, -ReglagesEtiquettes.DecalageModeEtiquettesMaximal,
-            ReglagesEtiquettes.DecalageModeEtiquettesMaximal);
-
-    /// <summary>En mode étiquettes, le contenu descend d'un millimètre.</summary>
-    [RelayCommand]
-    private void DescendreModeEtiquettes() =>
-        DecalageModeEtiquettesMm = Borne(
-            DecalageModeEtiquettesMm - PasDecalage, -ReglagesEtiquettes.DecalageModeEtiquettesMaximal,
-            ReglagesEtiquettes.DecalageModeEtiquettesMaximal);
-
     [RelayCommand]
     private void EspaceMoins() => EspaceMm = Borne(EspaceMm - PasEspace, 0, 10);
 
@@ -556,7 +507,7 @@ public partial class VueModeleEtiquettes : VueModeleBase
         Math.Round(Math.Clamp(valeur, minimum, maximum), 1);
 
     /// <summary>
-    /// Imprime cinq étiquettes de réglage, cadre et règle : le nombre lu au
+    /// Imprime trois étiquettes de réglage, cadre et règle : le nombre lu au
     /// bord haut est la correction à faire. Les réglages en cours sont retenus
     /// aussitôt, pour que la série suivante parte de là.
     /// </summary>
@@ -589,59 +540,6 @@ public partial class VueModeleEtiquettes : VueModeleBase
         }
 
         RetenirApresImpression(reglages);
-    }
-
-    /// <summary>
-    /// Essaie le mode étiquettes : l'imprimante mesure ses étiquettes, puis en
-    /// sort deux encadrées si elle comprend les commandes TSPL. Le magasin dit
-    /// ce qu'il voit ; le mode est retenu s'il a marché.
-    /// </summary>
-    [RelayCommand]
-    private async Task EssayerModeEtiquettesAsync()
-    {
-        if (ImprimanteChoisie is null)
-        {
-            Dialogue.Avertir("Choisissez d'abord l'imprimante dans la liste.", "Aucune imprimante");
-            return;
-        }
-
-        var reglages = ReglagesSaisis();
-
-        EstOccupe = true;
-
-        try
-        {
-            await _impression.EssayerModeEtiquettesAsync(reglages).ConfigureAwait(true);
-        }
-        catch (ImpressionEtiquettesException erreur)
-        {
-            Journal.LogWarning(erreur, "Essai du mode étiquettes non imprimé.");
-            Dialogue.Avertir(erreur.Message, "Essai non imprimé");
-            return;
-        }
-        finally
-        {
-            EstOccupe = false;
-        }
-
-        if (EnModeEtiquettes)
-        {
-            return;
-        }
-
-        var reussi = Dialogue.Confirmer(
-            "L'imprimante a d'abord avancé quelques étiquettes pour les mesurer.\n\n" +
-            "Sont ensuite sorties deux étiquettes « ESSAI 1 » et « ESSAI 2 », avec un cadre au bord de " +
-            "chacune ? Répondez Oui : l'imprimante cale désormais elle-même chaque étiquette.\n\n" +
-            "Elle a imprimé des lignes de texte (« SIZE 48 mm… ») ? Répondez Non : elle ne connaît pas ce " +
-            "mode, les étiquettes restent réglées à la règle.",
-            "Essai du mode étiquettes");
-
-        if (reussi)
-        {
-            TypeChoisi = TypeImprimanteEtiquettes.ModeEtiquettes58;
-            RetenirApresImpression(ReglagesSaisis());
-        }
     }
 
     [RelayCommand]

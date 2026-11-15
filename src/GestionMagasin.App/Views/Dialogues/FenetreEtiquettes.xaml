@@ -192,16 +192,6 @@
                         <!-- Imprimante de tickets : elle ne voit pas les étiquettes, la position se règle ici. -->
                         <StackPanel Visibility="{Binding SurImprimanteDeTickets, Converter={StaticResource BooleenVisibilite}}"
                                     Margin="0,0,0,10">
-                            <!-- Une imprimante « tickets et étiquettes » (617-R58P…) peut caler elle-même
-                                 chaque étiquette : à essayer avant tout réglage. -->
-                            <Button Content="Essayer le mode étiquettes"
-                                    Style="{StaticResource BoutonPrincipal}"
-                                    Command="{Binding EssayerModeEtiquettesCommand}"
-                                    ToolTip="L'imprimante mesure ses étiquettes, puis en sort deux encadrées si elle sait les caler elle-même"
-                                    Margin="0,0,0,4" />
-                            <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap" Margin="0,0,0,10"
-                                       Text="Imprimante « tickets et étiquettes » (617-R58P…) : essayez d'abord ce mode. Elle repère alors elle-même l'espace entre les étiquettes, et plus rien ne glisse. Sinon, réglez la position ci-dessous." />
-
                             <TextBlock Text="Position sur le rouleau" Style="{StaticResource TexteEtiquette}" Margin="0,0,0,4" />
 
                             <Grid Margin="0,0,0,6">
@@ -268,79 +258,16 @@
                                         MinWidth="0" Padding="0" FontWeight="Bold" />
                             </Grid>
 
-                            <Button Content="Imprimer le réglage (5 étiquettes)"
-                                    Style="{StaticResource BoutonSecondaire}"
-                                    Command="{Binding ImprimerReglageCommand}"
-                                    ToolTip="Cinq étiquettes avec un cadre et une règle : le nombre lu au bord haut dit combien de fois appuyer sur ▲ ou ▼"
-                                    Margin="0,4,0,6" />
-
-                            <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap"
-                                       Text="Imprimez le réglage et lisez la règle, à gauche, au ras du bord haut de la 1re étiquette : « ▲6 », appuyez 6 fois sur ▲ ; « ▼2 », 2 fois sur ▼ ; « 0 », rien à faire. Le nombre change d'une étiquette à l'autre ? Il va vers ▲ : appuyez sur − à « Espace » ; vers ▼ : sur +. À l'impression suivante, le papier avance une fois pour se recaler (une étiquette peut rester vierge). Trop à droite : ◀." />
-                        </StackPanel>
-
-
-                        <!-- Mode étiquettes : l'imprimante cale elle-même chaque étiquette, il ne reste qu'un réglage fin. -->
-                        <StackPanel Visibility="{Binding EnModeEtiquettes, Converter={StaticResource BooleenVisibilite}}"
-                                    Margin="0,0,0,10">
-                            <TextBlock Text="Réglage fin" Style="{StaticResource TexteEtiquette}" Margin="0,0,0,4" />
-
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="38" />
-                                    <ColumnDefinition Width="76" />
-                                    <ColumnDefinition Width="38" />
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock Grid.Column="0" Text="Gauche / droite" Style="{StaticResource TexteSecondaire}"
-                                           VerticalAlignment="Center" TextWrapping="Wrap" />
-                                <Button Grid.Column="1" Content="◀" Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding DecalerAGaucheCommand}" ToolTip="Déplacer l'impression d'un millimètre vers la gauche"
-                                        MinWidth="0" Padding="0" FontWeight="Bold" />
-                                <TextBlock Grid.Column="2" Text="{Binding LibelleDecalageHorizontal}" FontWeight="SemiBold"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                <Button Grid.Column="3" Content="▶" Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding DecalerADroiteCommand}" ToolTip="Déplacer l'impression d'un millimètre vers la droite"
-                                        MinWidth="0" Padding="0" FontWeight="Bold" />
-                            </Grid>
-
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="38" />
-                                    <ColumnDefinition Width="76" />
-                                    <ColumnDefinition Width="38" />
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock Grid.Column="0" Text="Monter / descendre le texte" Style="{StaticResource TexteSecondaire}"
-                                           VerticalAlignment="Center" TextWrapping="Wrap" />
-                                <Button Grid.Column="1" Content="▼" Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding DescendreModeEtiquettesCommand}"
-                                        ToolTip="Descendre le texte d'un millimètre sur l'étiquette"
-                                        MinWidth="0" Padding="0" FontWeight="Bold" />
-                                <TextBlock Grid.Column="2" Text="{Binding LibelleDecalageModeEtiquettes}" FontWeight="SemiBold"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                <Button Grid.Column="3" Content="▲" Style="{StaticResource BoutonSecondaire}"
-                                        Command="{Binding MonterModeEtiquettesCommand}"
-                                        ToolTip="Monter le texte d'un millimètre sur l'étiquette"
-                                        MinWidth="0" Padding="0" FontWeight="Bold" />
-                            </Grid>
-
                             <Button Content="Imprimer le réglage (3 étiquettes)"
                                     Style="{StaticResource BoutonSecondaire}"
                                     Command="{Binding ImprimerReglageCommand}"
-                                    ToolTip="Trois étiquettes encadrées : le cadre doit suivre les bords de chacune"
+                                    ToolTip="Trois étiquettes avec un cadre et une règle : le nombre lu au bord haut dit combien de fois appuyer sur ▲ ou ▼"
                                     Margin="0,4,0,6" />
 
-                            <Button Content="Essayer le mode étiquettes"
-                                    Style="{StaticResource BoutonSecondaire}"
-                                    Command="{Binding EssayerModeEtiquettesCommand}"
-                                    ToolTip="L'imprimante remesure ses étiquettes, puis en sort deux encadrées"
-                                    Margin="0,0,0,6" />
-
                             <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap"
-                                       Text="Le cadre du réglage déborde d'un côté ? ◀ ▶ ▲ ▼, un millimètre par appui. Après un changement de rouleau, « Essayer le mode étiquettes » fait remesurer les étiquettes à l'imprimante. Si elle ne les cale plus, revenez à « Imprimante de tickets 58 mm » dans « Sorte d'imprimante »." />
+                                       Text="Imprimez le réglage et lisez la règle, à gauche, au ras du bord haut de la 1re étiquette : « ▲6 », appuyez 6 fois sur ▲ ; « ▼2 », 2 fois sur ▼ ; « 0 », rien à faire. Le nombre change de la 1re à la 3e ? Il va vers ▲ : appuyez sur − à « Espace » ; vers ▼ : sur +. À l'impression suivante, le papier avance une fois pour se recaler (une étiquette peut rester vierge). Trop à droite : ◀." />
                         </StackPanel>
+
 
                         <!-- Le pilote imprimerait sur un autre papier : dit avant de gâcher le rouleau. -->
                         <TextBlock Text="{Binding ProblemeFormat}"

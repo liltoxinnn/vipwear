@@ -279,35 +279,14 @@ envoie directement, chacune exactement à sa place sur le rouleau. Il la
 reconnaît à son nom (« Imprimante de tickets 58 mm » dans la fenêtre des
 étiquettes) ; ses options dans Windows n'ont pas à être touchées.
 
-#### D'abord : essayer le mode étiquettes
-
-Les imprimantes vendues « tickets et étiquettes » (comme la **617-R58P**)
-savent souvent repérer elles-mêmes l'espace entre deux étiquettes, si on
-leur parle comme à une imprimante d'étiquettes (commandes TSPL). Chaque
-étiquette est alors calée par l'imprimante : plus de réglage à la règle,
-plus rien ne glisse, même après avoir remis un rouleau.
-
-1. Dans la fenêtre des étiquettes, cliquez sur **Essayer le mode
-   étiquettes**.
-2. L'imprimante avance quelques étiquettes pour les mesurer, puis en sort
-   deux, « ESSAI 1 » et « ESSAI 2 », avec un cadre au bord de chacune :
-   répondez **Oui**. La sorte d'imprimante devient « Tickets et étiquettes
-   58 mm, mode étiquettes », retenue pour ce poste.
-3. Elle imprime plutôt quelques lignes de texte (« SIZE 48 mm… ») : elle ne
-   connaît pas ce mode. Répondez **Non**, et réglez la position à la règle
-   comme expliqué plus bas.
-
-En mode étiquettes, **Imprimer le réglage (3 étiquettes)** imprime un
-cadre qui doit suivre les bords ; s'il déborde, ◀ ▶ ▲ ▼ le déplacent d'un
-millimètre par appui. Après un changement de rouleau, cliquez de nouveau
-sur **Essayer le mode étiquettes** : l'imprimante remesure les étiquettes.
-
-#### Sinon : régler la position à la règle
+La 617-R58P du magasin, vendue « tickets et étiquettes », ne comprend pas
+les commandes des imprimantes d'étiquettes (essayées : elle les imprime en
+caractères au hasard) et ne repère pas l'espace entre deux étiquettes.
 
 La position se règle **une seule fois**, dans la fenêtre des étiquettes ;
 elle est retenue :
 
-- **Imprimer le réglage (5 étiquettes)** imprime sur chaque étiquette un
+- **Imprimer le réglage (3 étiquettes)** imprime sur chaque étiquette un
   cadre et, le long du bord gauche, une **règle graduée en millimètres**.
   Lisez le nombre de la règle **au ras du bord haut** de la première
   étiquette : c'est la correction à faire.
@@ -326,7 +305,7 @@ elle est retenue :
 - À l'impression qui suit un changement de ▲ ▼, le papier avance une fois
   pour se recaler (une étiquette peut rester vierge) ; ensuite, toutes les
   étiquettes sortent pareilles, au même endroit. Réimprimez le réglage : il
-  doit lire « 0 » sur les cinq.
+  doit lire « 0 » sur les trois.
 - **Gauche / droite** (◀ ▶) : l'étiquette part au milieu de la tête. Le
   rouleau de 40 mm n'a pas de place fixe dans une imprimante de 58 mm :
   calez-le toujours de la même façon (au milieu), sinon refaites ce réglage.

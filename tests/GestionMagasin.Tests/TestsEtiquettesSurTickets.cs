@@ -131,6 +131,23 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
+    public void L_ancien_mode_etiquettes_retenu_revient_a_l_imprimante_de_tickets()
+    {
+        // Essayé un jour : la 617-R58P imprimait ses commandes en caractères
+        // au hasard. Le poste revient aux tickets sans perdre ses réglages.
+        var lus = ReglagesEtiquettes.DepuisJson(
+            """{ "Version": 7, "NomImprimante": "POS-58 R58P", "Type": "ModeEtiquettes58", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": 3.3, "DecalageHorizontalMm": 1, "DecalageContenuMm": 6, "DecalageContenuAppliqueMm": 2, "DecalageModeEtiquettesMm": 1 }""");
+
+        Assert.Equal(TypeImprimanteEtiquettes.Tickets58, lus.Type);
+        Assert.True(lus.SurImprimanteDeTickets);
+        Assert.Equal("POS-58 R58P", lus.NomImprimante);
+        Assert.Equal(3.3, lus.EspaceMm);
+        Assert.Equal(1, lus.DecalageHorizontalMm);
+        Assert.Equal(6, lus.DecalageContenuEffectifMm);
+        Assert.Equal(2, lus.DecalageContenuAppliqueMm);
+    }
+
+    [Fact]
     public void Un_poste_qui_n_a_jamais_recale_le_papier_n_est_pas_touche()
     {
         var avant = ReglagesEtiquettes.DepuisJson(

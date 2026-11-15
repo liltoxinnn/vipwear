@@ -351,10 +351,8 @@ public static class CompositionEtiquette
 
     /// <summary>
     /// Étiquette de réglage : un cadre qui doit suivre exactement les bords
-    /// de l'étiquette ; sur une imprimante de tickets, une règle graduée en
-    /// millimètres le long du bord gauche, sur toute la hauteur du pas, espace
-    /// compris. En mode étiquettes, l'imprimante cale elle-même l'étiquette :
-    /// le cadre seul suffit.
+    /// de l'étiquette, et une règle graduée en millimètres le long du bord
+    /// gauche, sur toute la hauteur du pas, espace compris.
     ///
     /// La règle donne directement la correction : le nombre lu au bord haut de
     /// l'étiquette (« ▲ 6 ») est le nombre d'appuis sur ▲ ou ▼. Sans elle, il
@@ -375,9 +373,8 @@ public static class CompositionEtiquette
 
         var largeur = Points(reglages.LargeurMm);
         var hauteur = Points(reglages.HauteurMm);
-        var avecRegle = reglages.SurImprimanteDeTickets;
         var pasMm = reglages.HauteurMm + reglages.EspaceMm;
-        var pas = avecRegle ? Points(pasMm) : hauteur;
+        var pas = Points(pasMm);
         var trait = Math.Max(2, Points(0.3));
 
         // Le cadre, puis un repère au milieu des bords haut, bas et droit : on
@@ -394,11 +391,6 @@ public static class CompositionEtiquette
             new(largeur - Points(2), hauteur / 2 - trait / 2, Points(2), trait)
         };
         var textes = new List<TexteEtiquette>();
-
-        if (!avecRegle)
-        {
-            barres.Add(new BarreEtiquette(0, hauteur / 2 - trait / 2, Points(2), trait));
-        }
 
         // La règle. Si l'étiquette commence k mm au-dessus du haut du pas, le
         // texte tombe k mm trop bas : « ▲ k », graduation à k mm de la fin du
@@ -427,23 +419,20 @@ public static class CompositionEtiquette
             }
         }
 
-        if (avecRegle)
+        Graduer(0, 0, "");
+
+        for (var k = 1; k <= moitie; k++)
         {
-            Graduer(0, 0, "");
+            Graduer(Points(k), k, "▼");
+        }
 
-            for (var k = 1; k <= moitie; k++)
-            {
-                Graduer(Points(k), k, "▼");
-            }
-
-            for (var k = 1; pasMm - k >= moitie + 1; k++)
-            {
-                Graduer(pas - Points(k), k, "▲");
-            }
+        for (var k = 1; pasMm - k >= moitie + 1; k++)
+        {
+            Graduer(pas - Points(k), k, "▲");
         }
 
         // Les textes, à droite de la règle.
-        var gauche = Points(avecRegle ? 9.5 : 3);
+        var gauche = Points(9.5);
         var interieur = largeur - gauche - Points(2.5);
         var corpsTitre = Points(2.4);
         var corps = Points(1.8);
@@ -453,11 +442,11 @@ public static class CompositionEtiquette
 
         var decalages = string.Create(
             System.Globalization.CultureInfo.GetCultureInfo("fr-FR"),
-            $"Côté {reglages.DecalageHorizontalEffectifMm:+0.#;-0.#;0} mm   Texte {(avecRegle ? reglages.DecalageContenuEffectifMm : reglages.DecalageModeEtiquettesMm):+0.#;-0.#;0} mm");
+            $"Côté {reglages.DecalageHorizontalEffectifMm:+0.#;-0.#;0} mm   Texte {reglages.DecalageContenuEffectifMm:+0.#;-0.#;0} mm");
 
         textes.Add(new TexteEtiquette($"RÉGLAGE {numero}", gauche, hautTextes, interieur, corpsTitre, true));
-        textes.Add(new TexteEtiquette(avecRegle ? "Lisez la règle" : "Le cadre suit", gauche, hautTextes + ligneTitre, interieur, corps, false));
-        textes.Add(new TexteEtiquette(avecRegle ? "au bord haut" : "les bords ?", gauche, hautTextes + ligneTitre + ligne, interieur, corps, false));
+        textes.Add(new TexteEtiquette("Lisez la règle", gauche, hautTextes + ligneTitre, interieur, corps, false));
+        textes.Add(new TexteEtiquette("au bord haut", gauche, hautTextes + ligneTitre + ligne, interieur, corps, false));
         textes.Add(new TexteEtiquette(decalages, gauche, hautTextes + ligneTitre + 2 * ligne, interieur, corps, false));
 
         return new MiseEnPageEtiquette(largeur, pas, FormatCodeBarres.Code128, 0, textes, barres);
