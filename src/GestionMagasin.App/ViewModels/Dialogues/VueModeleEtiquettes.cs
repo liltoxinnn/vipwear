@@ -507,9 +507,9 @@ public partial class VueModeleEtiquettes : VueModeleBase
         Math.Round(Math.Clamp(valeur, minimum, maximum), 1);
 
     /// <summary>
-    /// Imprime cinq étiquettes encadrées : le cadre doit suivre les bords de
-    /// chacune. Les réglages en cours sont retenus aussitôt, pour que la
-    /// série suivante parte de là.
+    /// Imprime cinq étiquettes de réglage, cadre et règle : le nombre lu au
+    /// bord haut est la correction à faire. Les réglages en cours sont retenus
+    /// aussitôt, pour que la série suivante parte de là.
     /// </summary>
     [RelayCommand]
     private async Task ImprimerReglageAsync()

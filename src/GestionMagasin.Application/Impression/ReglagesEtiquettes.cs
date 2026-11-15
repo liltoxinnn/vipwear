@@ -47,7 +47,7 @@ public sealed record ReglagesEtiquettes
     /// l'ancienne taille proposée d'office ; le magasin utilise des
     /// étiquettes de 40 × 20.
     /// </summary>
-    public const int VersionActuelle = 6;
+    public const int VersionActuelle = 7;
 
     /// <summary>Version du fichier relu ; zéro pour un fichier d'avant la numérotation.</summary>
     public int Version { get; init; }
@@ -117,8 +117,19 @@ public sealed record ReglagesEtiquettes
     /// </summary>
     public const double DecalageContenuTickets = 3.0;
 
-    /// <summary>Plus grand déplacement du contenu, vers le haut ou vers le bas.</summary>
-    public const double DecalageContenuMaximal = 10.0;
+    /// <summary>
+    /// Plus grand déplacement du contenu, vers le haut ou vers le bas : un
+    /// demi-pas. Au-delà, le même résultat s'obtient dans l'autre sens.
+    /// </summary>
+    public const double DecalageContenuMaximal = 12.0;
+
+    /// <summary>
+    /// Remontée constatée sur la R58P du magasin, réglages de la version 5 ou 6
+    /// en place : sur la dernière série photographiée, le haut du texte
+    /// tombait 7 à 8 mm sous le bord de l'étiquette, et les chiffres du code
+    /// sur l'étiquette suivante.
+    /// </summary>
+    private const double RemonteeConstatee = 8.0;
 
     /// <summary>Déplacement du contenu appliqué : celui réglé, sinon celui d'office.</summary>
     [JsonIgnore]
@@ -137,16 +148,15 @@ public sealed record ReglagesEtiquettes
 
     /// <summary>
     /// Espace entre deux étiquettes, tel que l'imprimante le parcourt. Les
-    /// rouleaux de 40 × 20 du magasin annoncent 3 mm ; mais sur la R58P, réglé
-    /// à 3 mm, chaque cadre de réglage remontait de 0,3 à 0,5 mm par rapport
-    /// au précédent, sur deux séries photographiées : l'imprimante avance
-    /// l'étiquette d'environ 23,4 mm, pas 23. Compter 3,4 mm fait retomber
-    /// chaque étiquette — et chaque série — au même endroit.
+    /// rouleaux de 40 × 20 du magasin annoncent 3 mm. Sur la R58P, réglée à
+    /// 3 mm, chaque étiquette tombait un peu plus haut que la précédente ;
+    /// réglée à 3,4 mm, un peu plus bas (0,3 mm par étiquette environ). Elle
+    /// parcourt donc à peu près 23,2 mm d'une étiquette à l'autre.
     /// </summary>
-    public const double EspaceParDefaut = 3.4;
+    public const double EspaceParDefaut = 3.2;
 
     /// <summary>Espaces d'office des versions précédentes, retenus sans avoir été choisis.</summary>
-    private static readonly double[] AnciensEspaces = [2.0, 3.0];
+    private static readonly double[] AnciensEspaces = [2.0, 3.0, 3.4];
 
 
 
@@ -206,12 +216,28 @@ public sealed record ReglagesEtiquettes
                 lus = lus with { HauteurMm = HauteurParDefaut };
             }
 
-            // 2 mm, puis 3 mm, étaient les espaces d'office des versions
-            // précédentes, retenus sans avoir été choisis : l'imprimante du
-            // magasin parcourt 3,4 mm.
-            if (lus.Version < 6 && AnciensEspaces.Any(ancien => Math.Abs(lus.EspaceMm - ancien) < 0.05))
+            // 2 mm, 3 mm, puis 3,4 mm, étaient les espaces d'office des
+            // versions précédentes, retenus sans avoir été choisis.
+            if (lus.Version < 7 && AnciensEspaces.Any(ancien => Math.Abs(lus.EspaceMm - ancien) < 0.05))
             {
                 lus = lus with { EspaceMm = EspaceParDefaut };
+            }
+
+            // Les versions 5 et 6 recalaient le papier sans repère : sur la
+            // R58P du magasin, le texte en est resté 8 mm trop bas. Il remonte
+            // d'autant, une fois, à l'impression qui suit. Ce qui dépasse la
+            // borne est pris sur le déplacement déjà obtenu, pour que la
+            // remontée soit entière.
+            if (lus.Version is 5 or 6 && lus.SurImprimanteDeTickets)
+            {
+                var voulu = lus.DecalageContenuEffectifMm + RemonteeConstatee;
+                var retenu = Math.Clamp(voulu, -DecalageContenuMaximal, DecalageContenuMaximal);
+
+                lus = lus with
+                {
+                    DecalageContenuMm = retenu,
+                    DecalageContenuAppliqueMm = lus.DecalageContenuAppliqueMm - (voulu - retenu)
+                };
             }
 
 

@@ -282,23 +282,32 @@ reconnaît à son nom (« Imprimante de tickets 58 mm » dans la fenêtre des
 La position se règle **une seule fois**, dans la fenêtre des étiquettes ;
 elle est retenue :
 
-- **Monter / descendre le texte** (▲ ▼, un millimètre par appui) : si le
-  code-barres ou ses chiffres sortent en bas de l'étiquette, montez le
-  texte. Il est monté de 3 mm d'office sur une imprimante de tickets. À
-  l'impression qui suit un changement, le papier avance une fois pour se
-  recaler (une étiquette peut rester vierge) ; ensuite, toutes les
-  étiquettes sortent pareilles, au même endroit.
+- **Imprimer le réglage (5 étiquettes)** imprime sur chaque étiquette un
+  cadre et, le long du bord gauche, une **règle graduée en millimètres**.
+  Lisez le nombre de la règle **au ras du bord haut** de la première
+  étiquette : c'est la correction à faire.
+  - « **▲6** » : le texte tombe 6 mm trop bas ; appuyez **6 fois sur ▲**
+    (Monter / descendre le texte).
+  - « **▼2** » : il tombe 2 mm trop haut ; appuyez **2 fois sur ▼**.
+  - « **0** » : rien à faire.
+  Les traits sans nombre valent un millimètre (entre ▲4 et ▲6 : ▲5).
+- **Espace entre deux étiquettes** : 3,2 mm d'office. Les rouleaux de
+  40 × 20 du magasin annoncent 3 mm, mais la POS-58 R58P avance d'environ
+  23,2 mm d'une étiquette à l'autre (à 3 mm, chaque étiquette tombait un
+  peu plus haut que la précédente ; à 3,4 mm, un peu plus bas). Si le
+  nombre lu au bord haut change d'une étiquette de réglage à l'autre : il
+  va vers ▲ (▲4, ▲5, ▲6…), appuyez sur **−** ; vers ▼, sur **+** — un appui
+  par dixième de millimètre d'écart d'une étiquette à la suivante.
+- À l'impression qui suit un changement de ▲ ▼, le papier avance une fois
+  pour se recaler (une étiquette peut rester vierge) ; ensuite, toutes les
+  étiquettes sortent pareilles, au même endroit. Réimprimez le réglage : il
+  doit lire « 0 » sur les cinq.
 - **Gauche / droite** (◀ ▶) : l'étiquette part au milieu de la tête. Le
   rouleau de 40 mm n'a pas de place fixe dans une imprimante de 58 mm :
   calez-le toujours de la même façon (au milieu), sinon refaites ce réglage.
-- **Espace entre deux étiquettes** : 3,4 mm d'office. Les rouleaux de
-  40 × 20 du magasin annoncent 3 mm, mais la POS-58 R58P avance d'environ
-  23,4 mm d'une étiquette à l'autre : réglée à 3 mm, chaque étiquette
-  tombait un peu plus haut que la précédente, et chaque série un peu plus
-  haut que la série d'avant. Si le cadre de réglage remonte encore d'une
-  étiquette à l'autre, appuyez sur **+** ; s'il descend, sur **−**.
-- **Imprimer le réglage (5 étiquettes)** imprime un cadre qui doit suivre les
-  bords de chaque étiquette, pour vérifier.
+- Après avoir remis un rouleau, ou appuyé sur le bouton d'avance de
+  l'imprimante, le papier n'est plus au même endroit : réimprimez le
+  réglage et corrigez de la même façon.
 
 L'impression commence aussitôt, sans blanc avant la première étiquette, et
 chaque série avance le papier d'un nombre entier d'étiquettes : une fois

@@ -79,27 +79,67 @@ public class TestsEtiquettesSurTickets
     }
 
     [Fact]
-    public void L_imprimante_du_magasin_parcourt_23_4_mm_d_une_etiquette_a_l_autre()
+    public void L_imprimante_du_magasin_parcourt_23_2_mm_d_une_etiquette_a_l_autre()
     {
-        // Rouleaux annoncés à 3 mm d'espace ; la R58P avance d'environ 23,4 mm
-        // par étiquette : à 23 mm, chaque cadre remontait de 0,4 mm.
-        Assert.Equal(3.4, new ReglagesEtiquettes().EspaceMm);
-        Assert.Equal(187, BandeEtiquettes.Pas(new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }));
+        // Rouleaux annoncés à 3 mm d'espace. Sur la R58P, à 3 mm chaque
+        // étiquette tombait un peu plus haut que la précédente, à 3,4 mm un
+        // peu plus bas.
+        Assert.Equal(3.2, new ReglagesEtiquettes().EspaceMm);
+        Assert.Equal(185, BandeEtiquettes.Pas(new ReglagesEtiquettes { NomImprimante = "POS-58 R58P" }));
         Assert.Equal(PasMagasin, BandeEtiquettes.Pas(R58P));
     }
 
     [Theory]
     [InlineData(4, 2)]
     [InlineData(5, 3)]
-    public void Les_anciens_espaces_d_office_retenus_deviennent_3_4_mm(int version, double espace)
+    [InlineData(6, 3.4)]
+    public void Les_anciens_espaces_d_office_retenus_deviennent_3_2_mm(int version, double espace)
     {
         var anciens = ReglagesEtiquettes.DepuisJson(
-            $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": {{espace}} }""");
+            $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": {{espace.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }""");
 
-        Assert.Equal(3.4, anciens.EspaceMm);
+        Assert.Equal(3.2, anciens.EspaceMm);
 
         // Réglé depuis, même à 3 mm, il est gardé.
         Assert.Equal(3, ReglagesEtiquettes.DepuisJson((R58P with { EspaceMm = 3 }).VersJson()).EspaceMm);
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void Le_texte_reste_trop_bas_des_versions_5_et_6_remonte_de_8_mm_une_fois(int version)
+    {
+        // Texte d'office (+3 mm), déjà obtenu : le papier était calé ainsi, et
+        // le texte tombait 8 mm trop bas.
+        var lus = ReglagesEtiquettes.DepuisJson(
+            $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "EspaceMm": 3.2, "DecalageContenuAppliqueMm": 3 }""");
+
+        Assert.Equal(11, lus.DecalageContenuEffectifMm);
+        Assert.Equal(3, lus.DecalageContenuAppliqueMm);
+        Assert.Equal(BandeEtiquettes.Pas(lus) - BandeEtiquettes.Points(8), BandeEtiquettes.AvanceDeRecalage(lus));
+
+        // Une fois enregistré, il n'est plus touché.
+        Assert.Equal(11, ReglagesEtiquettes.DepuisJson(lus.VersJson()).DecalageContenuEffectifMm);
+
+        // Près de la borne, ce qui dépasse est pris sur le déplacement déjà
+        // obtenu : la remontée reste de 8 mm.
+        var hauts = ReglagesEtiquettes.DepuisJson(
+            $$"""{ "Version": {{version}}, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20, "DecalageContenuMm": 6, "DecalageContenuAppliqueMm": 6 }""");
+
+        Assert.Equal(ReglagesEtiquettes.DecalageContenuMaximal, hauts.DecalageContenuEffectifMm);
+        Assert.Equal(8, hauts.DecalageContenuEffectifMm - hauts.DecalageContenuAppliqueMm);
+    }
+
+    [Fact]
+    public void Un_poste_qui_n_a_jamais_recale_le_papier_n_est_pas_touche()
+    {
+        var avant = ReglagesEtiquettes.DepuisJson(
+            """{ "Version": 4, "NomImprimante": "POS-58 R58P", "LargeurMm": 40, "HauteurMm": 20 }""");
+        var etiquettes = ReglagesEtiquettes.DepuisJson(
+            """{ "Version": 6, "NomImprimante": "Xprinter XP-365B", "LargeurMm": 40, "HauteurMm": 20 }""");
+
+        Assert.Equal(ReglagesEtiquettes.DecalageContenuTickets, avant.DecalageContenuEffectifMm);
+        Assert.Equal(0, etiquettes.DecalageContenuEffectifMm);
     }
 
     // ------------------------------------------------------------------
@@ -303,8 +343,10 @@ public class TestsEtiquettesSurTickets
     {
         var reglage = CompositionEtiquette.Reglage(R58P, 3, BandeEtiquettes.Resolution);
 
+        // L'image couvre tout le pas, espace compris, pour que la règle se
+        // lise où que tombe le bord de l'étiquette.
         Assert.Equal(320, reglage.Largeur);
-        Assert.Equal(160, reglage.Hauteur);
+        Assert.Equal(PasMagasin, reglage.Hauteur);
         Assert.Contains(reglage.Barres, b => b is { X: 0, Y: 0, Largeur: 320 });
         Assert.Contains(reglage.Barres, b => b.X == 0 && b.Y + b.Hauteur == 160 && b.Largeur == 320);
         Assert.Contains(reglage.Barres, b => b is { X: 0, Y: 0, Hauteur: 160 });
@@ -313,8 +355,48 @@ public class TestsEtiquettesSurTickets
         Assert.All(reglage.Barres, b =>
         {
             Assert.InRange(b.X, 0, 320 - b.Largeur);
-            Assert.InRange(b.Y, 0, 160 - b.Hauteur);
+            Assert.InRange(b.Y, 0, PasMagasin - b.Hauteur);
         });
+        Assert.All(reglage.Textes, t => Assert.InRange(t.Haut, 0, PasMagasin - t.Corps));
+    }
+
+    [Fact]
+    public void La_regle_de_reglage_donne_la_correction_a_lire_au_bord_haut()
+    {
+        var reglage = CompositionEtiquette.Reglage(R58P, 1, BandeEtiquettes.Resolution);
+
+        // Centre vertical d'un nombre de la règle, en points.
+        int Centre(string texte)
+        {
+            var nombre = Assert.Single(reglage.Textes, t => t.Texte == texte);
+            return nombre.Haut + nombre.Corps / 2;
+        }
+
+        // « 0 » en haut du pas : l'étiquette commence où il faut.
+        Assert.InRange(Centre("0"), 0, BandeEtiquettes.Points(1));
+
+        // Étiquette commençant 2 mm plus bas : le texte est 2 mm trop haut.
+        Assert.InRange(Centre("▼2"), BandeEtiquettes.Points(2) - 3, BandeEtiquettes.Points(2) + 3);
+
+        // Étiquette commençant 6 mm plus haut, dans le pas précédent : le
+        // texte est 6 mm trop bas.
+        Assert.InRange(Centre("▲6"), PasMagasin - BandeEtiquettes.Points(6) - 3, PasMagasin - BandeEtiquettes.Points(6) + 3);
+
+        // Un nombre tous les deux millimètres, un trait par millimètre, et
+        // jusqu'au milieu du pas de chaque côté.
+        Assert.Contains(reglage.Textes, t => t.Texte == "▼10");
+        Assert.Contains(reglage.Textes, t => t.Texte == "▲10");
+        Assert.DoesNotContain(reglage.Textes, t => t.Texte is "▼3" or "▲3" or "▼12" or "▲12");
+        Assert.Equal(1 + 11 + 11, reglage.Barres.Count(b => b.X == 0 && b.Largeur < BandeEtiquettes.Points(3) && b.Hauteur < BandeEtiquettes.Points(1)));
+
+        // Les chiffres ne se chevauchent pas (ils occupent, en Arial, de 18 à
+        // 92 % du corps sous le haut de leur ligne), et laissent la place aux
+        // textes.
+        var nombres = reglage.Textes.Where(t => t.X < BandeEtiquettes.Points(5)).OrderBy(t => t.Haut).ToList();
+        Assert.All(nombres.Zip(nombres.Skip(1)), paire =>
+            Assert.True(paire.First.Haut + 0.92 * paire.First.Corps < paire.Second.Haut + 0.18 * paire.Second.Corps,
+                $"{paire.First.Texte} et {paire.Second.Texte} se chevauchent"));
+        Assert.All(nombres, n => Assert.True(n.X + n.Largeur <= reglage.Textes.Single(t => t.Texte == "RÉGLAGE 1").X));
     }
 
     // ------------------------------------------------------------------
@@ -347,8 +429,8 @@ public class TestsEtiquettesSurTickets
 
         Assert.Equal(4, relus.DecalageContenuEffectifMm);
         Assert.Equal(3, relus.DecalageContenuAppliqueMm);
-        Assert.Equal(10, (R58P with { DecalageContenuMm = 25 }).Normaliser().DecalageContenuMm);
-        Assert.Equal(-10, (R58P with { DecalageContenuAppliqueMm = -40 }).Normaliser().DecalageContenuAppliqueMm);
+        Assert.Equal(12, (R58P with { DecalageContenuMm = 25 }).Normaliser().DecalageContenuMm);
+        Assert.Equal(-12, (R58P with { DecalageContenuAppliqueMm = -40 }).Normaliser().DecalageContenuAppliqueMm);
     }
 
     [Fact]
