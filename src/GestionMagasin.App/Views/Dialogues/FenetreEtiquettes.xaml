@@ -1,0 +1,341 @@
+<Window x:Class="GestionMagasin.App.Views.Dialogues.FenetreEtiquettes"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Étiquettes code-barres"
+        Height="640" Width="960"
+        MinHeight="520" MinWidth="780"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        Background="{StaticResource PinceauFond}"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+
+    <!--
+        Impression des étiquettes code-barres d'un produit. L'imprimante, la
+        taille et le contenu se règlent ici même, et sont retenus pour le
+        poste après la première impression.
+    -->
+    <Border Margin="18" Style="{StaticResource Carte}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                <TextBlock Text="Imprimer les étiquettes" Style="{StaticResource TexteSousTitre}" />
+                <TextBlock Text="{Binding NomProduit}" Style="{StaticResource TexteAttenue}" Margin="0,4,0,0" />
+                <TextBlock Style="{StaticResource TexteSecondaire}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Text="Choisissez combien d'étiquettes imprimer pour chaque article : tapez le nombre, ou utilisez − et +. Collez-les sur les vêtements : en caisse, il suffit de les scanner." />
+            </StackPanel>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="310" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Articles et nombre d'étiquettes -->
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <DataGrid Grid.Row="0"
+                              ItemsSource="{Binding Lignes}"
+                              SelectedItem="{Binding LigneSelectionnee}"
+                              Style="{StaticResource Tableau}"
+                              RowHeight="46">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Article" Binding="{Binding Detail}" Width="*" />
+                            <DataGridTextColumn Header="Code-barres" Binding="{Binding CodeBarres}" Width="130" />
+                            <DataGridTextColumn Header="Stock" Binding="{Binding Stock}" Width="60" />
+
+                            <DataGridTemplateColumn Header="Combien d'étiquettes" Width="170">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- Un clic dans le nombre le sélectionne : il suffit de taper. -->
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="34" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="34" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <Button Grid.Column="0"
+                                                    Content="−"
+                                                    Style="{StaticResource BoutonSecondaire}"
+                                                    Command="{Binding MoinsCommand}"
+                                                    ToolTip="Une étiquette de moins"
+                                                    MinWidth="0" Padding="0" FontWeight="Bold" />
+
+                                            <TextBox Grid.Column="1"
+                                                     Style="{StaticResource ChampTexte}"
+                                                     Text="{Binding Nombre, UpdateSourceTrigger=PropertyChanged}"
+                                                     HorizontalContentAlignment="Center"
+                                                     FontWeight="SemiBold"
+                                                     GotKeyboardFocus="SurChampNombreActive"
+                                                     PreviewMouseLeftButtonDown="SurClicChampNombre"
+                                                     Margin="4,0" />
+
+                                            <Button Grid.Column="2"
+                                                    Content="+"
+                                                    Style="{StaticResource BoutonSecondaire}"
+                                                    Command="{Binding PlusCommand}"
+                                                    ToolTip="Une étiquette de plus"
+                                                    MinWidth="0" Padding="0" FontWeight="Bold" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <WrapPanel Grid.Row="1" Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Une par article en stock"
+                                Style="{StaticResource BoutonSecondaire}"
+                                Command="{Binding UneParArticleEnStockCommand}"
+                                ToolTip="Autant d'étiquettes que d'articles en stock : pour étiqueter le rayon"
+                                Margin="0,0,8,6" />
+                        <Button Content="Une de chaque"
+                                Style="{StaticResource BoutonSecondaire}"
+                                Command="{Binding UneDeChaqueCommand}"
+                                Margin="0,0,8,6" />
+                        <Button Content="Aucune"
+                                Style="{StaticResource BoutonSecondaire}"
+                                Command="{Binding AucuneCommand}"
+                                Margin="0,0,16,6" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="Pour tous :" Style="{StaticResource TexteSecondaire}"
+                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Style="{StaticResource ChampTexte}"
+                                     Text="{Binding NombrePourTous, UpdateSourceTrigger=PropertyChanged}"
+                                     HorizontalContentAlignment="Center"
+                                     GotKeyboardFocus="SurChampNombreActive"
+                                     PreviewMouseLeftButtonDown="SurClicChampNombre"
+                                     Width="64" Margin="0,0,8,0" />
+                            <Button Content="Appliquer"
+                                    Style="{StaticResource BoutonSecondaire}"
+                                    Command="{Binding AppliquerATousCommand}"
+                                    ToolTip="Donner ce nombre d'étiquettes à tous les articles" />
+                        </StackPanel>
+                    </WrapPanel>
+                </Grid>
+
+                <!-- Aperçu et réglages -->
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Aperçu" Style="{StaticResource TexteEtiquette}" />
+
+                        <Border Background="White"
+                                BorderBrush="{StaticResource PinceauBordureForte}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                Padding="8"
+                                Margin="0,4,0,6"
+                                MinHeight="120">
+                            <Image Source="{Binding Apercu}"
+                                   Stretch="Uniform"
+                                   MaxWidth="270" MaxHeight="200"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+
+                        <TextBlock Text="{Binding ProblemeApercu}"
+                                   Style="{StaticResource TexteSecondaire}"
+                                   Foreground="{StaticResource PinceauDanger}"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,6"
+                                   Visibility="{Binding ProblemeApercu, Converter={StaticResource NonVideVisibilite}}" />
+
+                        <TextBlock Text="Imprimante d'étiquettes" Style="{StaticResource TexteEtiquette}" Margin="0,8,0,0" />
+
+                        <Grid Margin="0,4,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <ComboBox Grid.Column="0"
+                                      Style="{StaticResource ChampListe}"
+                                      ItemsSource="{Binding Imprimantes}"
+                                      SelectedItem="{Binding ImprimanteChoisie}" />
+
+                            <Button Grid.Column="1"
+                                    Content="Actualiser"
+                                    Style="{StaticResource BoutonSecondaire}"
+                                    Command="{Binding ActualiserImprimantesCommand}"
+                                    ToolTip="Relire la liste des imprimantes installées dans Windows"
+                                    Margin="8,0,0,0" />
+                        </Grid>
+
+                        <TextBlock Text="{Binding EtatImprimante}"
+                                   Style="{StaticResource TexteSecondaire}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,10" />
+
+                        <TextBlock Text="Sorte d'imprimante" Style="{StaticResource TexteEtiquette}" />
+
+                        <ComboBox Style="{StaticResource ChampListe}"
+                                  ItemsSource="{Binding Types}"
+                                  DisplayMemberPath="Libelle"
+                                  SelectedValuePath="Valeur"
+                                  SelectedValue="{Binding TypeChoisi}"
+                                  Margin="0,4,0,10" />
+
+                        <!-- Imprimante de tickets : elle ne voit pas les étiquettes, la position se règle ici. -->
+                        <StackPanel Visibility="{Binding SurImprimanteDeTickets, Converter={StaticResource BooleenVisibilite}}"
+                                    Margin="0,0,0,10">
+                            <TextBlock Text="Position sur le rouleau" Style="{StaticResource TexteEtiquette}" Margin="0,0,0,4" />
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="38" />
+                                    <ColumnDefinition Width="76" />
+                                    <ColumnDefinition Width="38" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" Text="Gauche / droite" Style="{StaticResource TexteSecondaire}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Content="◀" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding DecalerAGaucheCommand}" ToolTip="Déplacer l'impression d'un millimètre vers la gauche"
+                                        MinWidth="0" Padding="0" FontWeight="Bold" />
+                                <TextBlock Grid.Column="2" Text="{Binding LibelleDecalageHorizontal}" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Content="▶" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding DecalerADroiteCommand}" ToolTip="Déplacer l'impression d'un millimètre vers la droite"
+                                        MinWidth="0" Padding="0" FontWeight="Bold" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="38" />
+                                    <ColumnDefinition Width="76" />
+                                    <ColumnDefinition Width="38" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" Text="Espace entre deux étiquettes" Style="{StaticResource TexteSecondaire}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Content="−" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding EspaceMoinsCommand}" ToolTip="Espace plus petit d'un dixième de millimètre"
+                                        MinWidth="0" Padding="0" FontWeight="Bold" />
+                                <TextBlock Grid.Column="2" Text="{Binding LibelleEspace}" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Content="+" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding EspacePlusCommand}" ToolTip="Espace plus grand d'un dixième de millimètre"
+                                        MinWidth="0" Padding="0" FontWeight="Bold" />
+                            </Grid>
+
+                            <!-- Le réglage demandé par le magasin : remonter le texte, pour que le
+                                 code-barres et ses chiffres tiennent sur l'étiquette. -->
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="38" />
+                                    <ColumnDefinition Width="76" />
+                                    <ColumnDefinition Width="38" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Grid.Column="0" Text="Monter / descendre le texte" Style="{StaticResource TexteSecondaire}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Content="▼" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding DescendreContenuCommand}"
+                                        ToolTip="Descendre le texte d'un millimètre sur l'étiquette"
+                                        MinWidth="0" Padding="0" FontWeight="Bold" />
+                                <TextBlock Grid.Column="2" Text="{Binding LibelleDecalageContenu}" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Button Grid.Column="3" Content="▲" Style="{StaticResource BoutonSecondaire}"
+                                        Command="{Binding MonterContenuCommand}"
+                                        ToolTip="Monter le texte d'un millimètre sur l'étiquette"
+                                        MinWidth="0" Padding="0" FontWeight="Bold" />
+                            </Grid>
+
+                            <Button Content="Imprimer le réglage (3 étiquettes)"
+                                    Style="{StaticResource BoutonSecondaire}"
+                                    Command="{Binding ImprimerReglageCommand}"
+                                    ToolTip="Trois étiquettes avec un cadre et une règle : le premier nombre en haut de la n° 2 dit combien de fois appuyer sur ▲ ou ▼"
+                                    Margin="0,4,0,6" />
+
+                            <TextBlock Style="{StaticResource TexteAttenue}" TextWrapping="Wrap"
+                                       Text="Imprimez le réglage. Sur l'étiquette RÉGLAGE 2, lisez à gauche le premier nombre entier tout en haut : « ▲6 », appuyez 6 fois sur ▲ ; « ▼2 », 2 fois sur ▼ ; « 0 », rien à faire. À l'impression suivante, le papier avance une fois pour se recaler — une étiquette reste blanche, c'est normal. Réimprimez le réglage : il doit lire « 0 ». Trop à droite : ◀. Les réglages sont retenus pour ce poste dès qu'ils changent, même sans imprimer." />
+                        </StackPanel>
+
+
+                        <!-- Le pilote imprimerait sur un autre papier : dit avant de gâcher le rouleau. -->
+                        <TextBlock Text="{Binding ProblemeFormat}"
+                                   Style="{StaticResource TexteSecondaire}"
+                                   Foreground="{StaticResource PinceauDanger}"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,10"
+                                   Visibility="{Binding ProblemeFormat, Converter={StaticResource NonVideVisibilite}}" />
+
+                        <TextBlock Text="Taille d'une étiquette (mm)" Style="{StaticResource TexteEtiquette}" />
+
+                        <Grid Margin="0,4,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox Grid.Column="0"
+                                     Style="{StaticResource ChampTexte}"
+                                     Text="{Binding LargeurMm, UpdateSourceTrigger=PropertyChanged, Delay=400}"
+                                     HorizontalContentAlignment="Right"
+                                     ToolTip="Largeur, en millimètres" />
+
+                            <TextBlock Grid.Column="1" Text="×" Style="{StaticResource TexteSecondaire}"
+                                       VerticalAlignment="Center" Margin="10,0" />
+
+                            <TextBox Grid.Column="2"
+                                     Style="{StaticResource ChampTexte}"
+                                     Text="{Binding HauteurMm, UpdateSourceTrigger=PropertyChanged, Delay=400}"
+                                     HorizontalContentAlignment="Right"
+                                     ToolTip="Hauteur, en millimètres, sans l'espace entre deux étiquettes" />
+                        </Grid>
+
+                        <CheckBox Style="{StaticResource CaseACocher}"
+                                  Content="Imprimer le prix"
+                                  IsChecked="{Binding AfficherPrix}" />
+
+                        <CheckBox Style="{StaticResource CaseACocher}"
+                                  Content="Imprimer le nom du magasin"
+                                  IsChecked="{Binding AfficherMagasin}" />
+
+                        <CheckBox Style="{StaticResource CaseACocher}"
+                                  Content="Imprimer la taille et la couleur"
+                                  IsChecked="{Binding AfficherDetail}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <Grid Grid.Row="2" Margin="0,14,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Annuler"
+                            Style="{StaticResource BoutonSecondaire}"
+                            Command="{Binding AnnulerCommand}"
+                            Width="120" IsCancel="True" Margin="0,0,10,0" />
+
+                    <Button Content="{Binding LibelleImprimer}"
+                            Style="{StaticResource BoutonPrincipal}"
+                            Command="{Binding ImprimerCommand}"
+                            MinWidth="200" IsDefault="True" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

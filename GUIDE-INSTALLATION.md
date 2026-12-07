@@ -248,6 +248,132 @@ La vente, elle, est toujours enregistrée.
 
 ---
 
+## Étiquettes code-barres
+
+Chaque article reçoit **automatiquement** son code-barres dès sa création.
+Les articles créés avant cette version en reçoivent un au premier démarrage.
+Il suffit ensuite d'imprimer les étiquettes, de les coller sur les
+vêtements, et de les scanner en caisse.
+
+> Les codes du logiciel commencent par **20** : cette plage est réservée aux
+> magasins, aucun article du commerce ne la porte. Pour garder le code
+> d'origine d'un article de marque, scannez-le dans le champ **Code-barres**
+> de la déclinaison : c'est lui qui sera imprimé et reconnu.
+
+### Installer l'imprimante d'étiquettes
+
+1. Branchez l'imprimante et installez le **pilote fourni** par le fabricant.
+2. Dans Windows → **Imprimantes et scanners** → l'imprimante → **Options
+   d'impression**, choisissez la **taille de vos étiquettes**,
+   **40 × 20 mm** comme dans le logiciel, et le papier « étiquettes avec
+   espace » (*gap*).
+3. Si l'imprimante a un bouton d'avance, faites-lui repérer les étiquettes
+   (souvent : maintenir le bouton jusqu'à ce qu'elle avance de deux ou trois
+   étiquettes).
+
+### Sur l'imprimante de tickets (POS-58, R58P…)
+
+Une imprimante de tickets garnie d'un rouleau d'étiquettes de 40 × 20 mm
+convient aussi. Elle ne voit pas les étiquettes : le logiciel les lui
+envoie directement, chacune exactement à sa place sur le rouleau. Il la
+reconnaît à son nom (« Imprimante de tickets 58 mm » dans la fenêtre des
+étiquettes) ; ses options dans Windows n'ont pas à être touchées.
+
+La 617-R58P du magasin, vendue « tickets et étiquettes », ne comprend pas
+les commandes des imprimantes d'étiquettes (essayées : elle les imprime en
+caractères au hasard) et ne repère pas l'espace entre deux étiquettes.
+
+**D'abord, caler le rouleau.** Le rouleau de 40 mm est plus étroit que le
+logement de 58 mm : libre, il glisse de côté et tourne en avançant, et
+l'impression sort de travers, plus à gauche ou plus à droite d'une
+étiquette à l'autre — aucun réglage du logiciel ne peut le rattraper.
+Calez-le **au milieu**, avec une cale d'environ 9 mm de chaque côté (carton
+plié, mousse, ou la cale livrée avec certaines imprimantes), pour qu'il
+tourne sans pouvoir glisser, et que les étiquettes sortent droites, au
+milieu de la fente.
+
+La position se règle **une seule fois**, dans la fenêtre des étiquettes ;
+elle est retenue :
+
+- **Imprimer le réglage (3 étiquettes)** imprime sur chaque étiquette un
+  cadre et, le long du bord gauche, une **règle graduée en millimètres**,
+  un nombre par millimètre. Sur l'étiquette **RÉGLAGE 2**, lisez le
+  **premier nombre entier tout en haut**, à gauche : c'est la correction à
+  faire. (Sur la première, le haut de la règle n'est pas imprimé quand le
+  texte tombe trop bas : lisez toujours la n° 2.)
+  - « **▲6** » : le texte tombe 6 mm trop bas ; appuyez **6 fois sur ▲**
+    (Monter / descendre le texte).
+  - « **▼2** » : il tombe 2 mm trop haut ; appuyez **2 fois sur ▼**.
+  - « **0** » : rien à faire.
+  La correction est faite à l'impression suivante. Le réglage reste
+  affiché et retenu : inutile d'y revenir tant que le papier ne bouge pas.
+- **Espace entre deux étiquettes** : 2,8 mm d'office, la valeur retenue
+  par le magasin sur sa 617-R58P. Si, sur une longue série, le texte
+  descend peu à peu d'une étiquette à l'autre, appuyez sur **−** ; s'il
+  monte peu à peu, sur **+**. Pour une série simplement trop haute ou trop
+  basse, c'est ▲ ▼ qu'il faut utiliser.
+- **Tous ces réglages sont retenus pour ce poste dès qu'ils changent**,
+  même sans imprimer, et les mises à jour du logiciel les gardent.
+- À l'impression qui suit un appui sur ▲, le papier avance une fois pour
+  se recaler : **une étiquette reste blanche, c'est normal**. Ensuite,
+  toutes les étiquettes sortent pareilles, au même endroit. Réimprimez le
+  réglage : la n° 2 doit lire « 0 ».
+- Sur cette imprimante, les étiquettes gardent 2 mm de blanc en haut et en
+  bas : si l'impression tombe un millimètre trop haut ou trop bas, le
+  code-barres et ses chiffres restent sur l'étiquette.
+- **Gauche / droite** (◀ ▶) : l'étiquette part au milieu de la tête. Le
+  rouleau de 40 mm n'a pas de place fixe dans une imprimante de 58 mm :
+  calez-le toujours de la même façon (au milieu), sinon refaites ce réglage.
+- Après avoir remis un rouleau, ou appuyé sur le bouton d'avance de
+  l'imprimante, le papier n'est plus au même endroit : réimprimez le
+  réglage et corrigez de la même façon.
+
+L'impression commence aussitôt, sans blanc avant la première étiquette, et
+chaque série avance le papier d'un nombre entier d'étiquettes : une fois
+réglée, chaque série retombe juste. La dernière étiquette imprimée ressort
+au-delà de la barre de découpe ; celle qui la suit reste vierge. Évitez le
+bouton d'avance du papier entre deux séries.
+
+### Imprimer les étiquettes
+
+**Produits** → choisissez le produit → **Imprimer les étiquettes**.
+
+La fenêtre propose une étiquette par article en stock. Modifiez les nombres
+si besoin, choisissez l'imprimante et la taille des étiquettes la première
+fois, vérifiez l'aperçu, puis **Imprimer**. Ces choix sont retenus pour ce
+poste.
+
+Quand vous créez une déclinaison avec une quantité en stock, le logiciel
+propose aussitôt d'imprimer ses étiquettes.
+
+L'étiquette porte le nom du magasin, l'article, le prix en grand et le
+code-barres. La taille et la couleur peuvent être ajoutées, le prix et le
+nom du magasin retirés (cases à cocher de la fenêtre).
+
+### Scanner
+
+La douchette se branche en USB et fonctionne comme un clavier : rien à
+installer.
+
+- **Caisse** : scannez l'étiquette, l'article s'ajoute au panier. Scannez-le
+  encore, la quantité augmente.
+- **Produits** et **Stock** : scannez dans le champ de recherche pour
+  retrouver l'article.
+
+**L'étiquette sort décalée sur le côté, ou à cheval sur deux étiquettes ?**
+Le pilote de l'imprimante imprime sur un autre papier que vos étiquettes de
+40 × 20 mm : la fenêtre des étiquettes le signale alors en rouge, sous le
+nom de l'imprimante, avec la taille qu'il utilise. Réglez le format
+40 × 20 mm et le papier « étiquettes avec espace » dans les options
+d'impression de Windows (étape 2), faites repérer les étiquettes à
+l'imprimante (étape 3), puis rouvrez la fenêtre : la ligne rouge disparaît.
+
+**La douchette ne lit pas l'étiquette ?** Les barres sont peut-être trop
+pâles : augmentez la **densité** (ou *darkness*) dans les options
+d'impression de l'imprimante.
+
+---
+
 ## Sauvegarder vos données
 
 **C'est la partie la plus importante de ce guide.**
